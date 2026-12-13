@@ -167,7 +167,7 @@ if [ "$LOCAL_INSTALL" -eq 1 ]; then
 fi
 
 # ─── Rename map ──────────────────────────────────────────────
-# Parse --rename "review=ns-review,security=ns-sec" into a lookup.
+# Parse --rename "nano-review=team-review,security=team-security" into a lookup.
 # Renames persist in ~/.nanostack/setup.json so upgrade.sh reapplies them.
 # Uses a flat string "old=new old2=new2" for bash 3 compatibility (macOS).
 RENAME_PAIRS=""
@@ -252,10 +252,39 @@ install_alias() {
   done
 }
 
+# Old Claude aliases were directories, not links. Only migrate a saved
+# alias if its generated declaration and links still match this checkout.
+legacy_alias() {
+  local target="$1" skill="$2" alias="$3" old dir rev item base linked=0
+  [ -d "$target" ] && [ ! -L "$target" ] && [ -f "$CONFIG_DIR/setup.json" ] || return 1
+  [ -f "$target/SKILL.md" ] && [ ! -L "$target/SKILL.md" ] || return 1
+  case "$skill" in
+    nano-think|nano-feature|nano-review) old="${skill#nano-}" ;;
+    *) old="$skill" ;;
+  esac
+  [ "$old" != "$alias" ] || return 1
+  rev=$(jq -er --arg src "$SOURCE_DIR" --arg old "$old" --arg alias "$alias" \
+    'select(.source == $src and .renames[$old] == $alias) | .version | strings' \
+    "$CONFIG_DIR/setup.json") || return 1
+  [[ "$rev" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || return 1
+  dir=$(cd "$SOURCE_DIR/skills/$skill" && pwd -P) || return 1
+  for item in "$target"/* "$target"/.[!.]* "$target"/..?*; do
+    [ -e "$item" ] || [ -L "$item" ] || continue
+    base=${item##*/}
+    [ "$base" != SKILL.md ] || continue
+    [ -L "$item" ] && [ "$(readlink "$item")" = "$dir/$base" ] || return 1
+    linked=1
+  done
+  [ "$linked" = 1 ] || return 1
+  (set -o pipefail
+    git -C "$SOURCE_DIR" cat-file blob "$rev:${dir##*/}/SKILL.md" 2>/dev/null |
+      sed "s|^name: .*|name: $alias|" | cmp -s - "$target/SKILL.md")
+}
+
 install_catalog() {
   local dest="$1" skill name src target
   mkdir -p "$dest"
-  local names=" "
+  local names=" " migrate=" " backup
   # Check all names before creating a single link.
   for skill in "${SKILLS[@]}"; do
     name=$(skill_public_name "$skill")
@@ -266,7 +295,12 @@ install_catalog() {
     names="$names$name "
     src="$SOURCE_DIR/skills/$skill"
     target="$dest/$name"
-    if [ "$name" = "$skill" ]; then
+    if [ "$dest" = "$SKILLS_DIR" ] && legacy_alias "$target" "$skill" "$name"; then
+      if [ "$name" != "$skill" ] && ! owned_alias "$ALIAS_ROOT/$name" "$src"; then
+        check_target "$ALIAS_ROOT/$name" ""
+      fi
+      migrate="$migrate$name "
+    elif [ "$name" = "$skill" ]; then
       check_target "$target" "$src"
     elif ! owned_alias "$ALIAS_ROOT/$name" "$src"; then
       check_target "$ALIAS_ROOT/$name" ""
@@ -279,6 +313,12 @@ install_catalog() {
     name=$(skill_public_name "$skill")
     src="$SOURCE_DIR/skills/$skill"
     target="$dest/$name"
+    if [[ "$migrate" == *" $name "* ]]; then
+      legacy_alias "$target" "$skill" "$name" || return 1
+      backup=$(mktemp -d "$CONFIG_DIR/previous-alias.XXXXXXXX")
+      mv "$target" "$backup/$name"
+      echo "  Previous alias saved at $backup/$name"
+    fi
     if [ "$name" != "$skill" ]; then
       mkdir -p "$ALIAS_ROOT"
       install_alias "$src" "$name" "$skill" "$ALIAS_ROOT/$name"

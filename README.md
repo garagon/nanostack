@@ -45,10 +45,12 @@ Verified adapters: **Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI
 ## Quick start
 
 ```bash
-npx create-nanostack
+git clone https://github.com/garagon/nanostack.git
+cd nanostack
+./setup --host auto
 ```
 
-Confirm the install in your terminal. If your CLI only shows help, [install from Git](#install-from-git). Then run `/nano-run` in your agent to configure the project. See [requirements](#requirements) and [installation options](#install).
+Start a new agent session in your project and run `/nano-run`. See [requirements](#requirements) and [installation options](#install).
 
 Use `/nano-think` to narrow an idea, `/nano` for a plan, `/nano-feature <goal>` to implement and verify a change, or `/nano-review` to review a diff. Automatic plan approval does not authorize publishing.
 
@@ -456,27 +458,15 @@ This gap is the single biggest known caveat in the framework. The roadmap is to 
 
 ## Install
 
-### Recommended
+### Install from Git
 
-```bash
-npx create-nanostack
-```
-
-The CLI asks before installing. Without an interactive terminal it shows help. For older CLI versions, use the [Git instructions](#install-from-git). Verified adapters today: Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI.
+Follow the [quick start](#quick-start) in a directory where you keep your tools. To install for a single client, replace `auto` with `claude`, `codex`, `cursor`, `opencode` or `gemini`.
 
 The examples use Claude Code's slash syntax. In Codex, look for `nano-think` in the skill picker. Codex and plugin installations may show `nanostack:nano-think`. In other clients, ask for the same name or use the skill menu.
 
-### Install from Git
+### Using the CLI
 
-Run these commands in a directory where you keep your tools:
-
-```bash
-git clone https://github.com/garagon/nanostack.git
-cd nanostack
-./setup --host auto
-```
-
-Targets: `claude`, `codex`, `cursor`, `opencode`, `gemini`, `auto`.
+Run `npx create-nanostack` in a terminal. If it asks to install, confirm to continue. Version 1.0.1 shows help instead; use the [Git instructions](#install-from-git) for the new catalog.
 
 ### Alternative: Gemini CLI
 
@@ -486,9 +476,9 @@ gemini extensions install https://github.com/garagon/nanostack --consent
 
 ### Updating an existing install
 
-After updating the Nanostack checkout, run `./setup --host claude` there for Claude Code, or select the host you installed. Use `./setup --host auto` for multiple detected clients. For a project-only install, run the updated checkout's `setup --local` from that project. Restart the session and check `./setup --list`.
+After updating the Nanostack checkout, run `./setup --host configured` to refresh the clients you already selected. For a project-only install, run the updated checkout's `setup --local` from that project. Restart the session and check `./setup --list`.
 
-Setup replaces the old short names only when they are links to this checkout. It leaves other commands, directories and saved phase data alone. If you see duplicates, check for an older plugin, a copied skill or a Cursor rule before removing anything. Use only one installation method per client.
+Setup replaces old short names only when they link to this checkout. It backs up unchanged aliases created by the previous installer and stops if it cannot verify a copy. Keep local edits before moving a conflicting folder. Saved sprint data stays in place.
 
 ### Rename skills
 

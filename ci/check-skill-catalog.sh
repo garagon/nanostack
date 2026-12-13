@@ -106,6 +106,41 @@ nh_assert_file_contains "alias prompt" "$claude/team-review/agents/openai.yaml" 
 nh_assert_false "reset removes only owned alias" test -L "$claude/team-review"
 nh_assert_true "reset restores the catalog" check_links "$claude"
 
+# The old installer copied a renamed SKILL.md next to symlinks into the
+# checkout. Reproduce the previously documented review=nano-review upgrade.
+(
+  export HOME="$NH_TMP/previous install"
+  checkout="$HOME/.claude/skills/nanostack"
+  alias_dir="$HOME/.claude/skills/nano-review"
+  mkdir -p "$checkout/review/bin" "$checkout/skills" "$alias_dir" "$HOME/.nanostack"
+  cd "$checkout"
+  checkout=$(pwd -P)
+  git init -q
+  printf '%s\n' '---' 'name: review' '---' 'previous instructions' > review/SKILL.md
+  git add review/SKILL.md
+  git -c user.name=Test -c user.email=test@example.invalid commit -qm previous
+  jq -n --arg src "$checkout" --arg rev "$(git rev-parse --short HEAD)" \
+    '{agents:["claude"], source:$src, version:$rev, renames:{review:"nano-review"}}' > "$HOME/.nanostack/setup.json"
+  sed 's/name: review/name: nano-review/' review/SKILL.md > "$alias_dir/SKILL.md"
+  ln -s "$checkout/review/bin" "$alias_dir/bin"
+  ln -s ../review skills/nano-review
+  cp "$ROOT/setup" .
+  cp "$ROOT/review/SKILL.md" review/SKILL.md
+  cp "$alias_dir/SKILL.md" "$HOME/original"
+  printf 'custom content\n' >> "$alias_dir/SKILL.md"
+  if ./setup --host configured >/dev/null 2>&1; then exit 1; fi
+  grep -q 'custom content' "$alias_dir/SKILL.md"
+  cp "$HOME/original" "$alias_dir/SKILL.md"
+  touch "$alias_dir/.local"
+  if ./setup --host configured >/dev/null 2>&1; then exit 1; fi
+  mv "$alias_dir/.local" "$HOME/.local"
+  ./setup --host configured >/dev/null
+  [ "$alias_dir" -ef "$checkout/review" ]
+  cmp -s "$HOME/original" "$HOME"/.nanostack/previous-alias.*/nano-review/SKILL.md
+  ./setup --host configured >/dev/null
+)
+nh_pass "upgrade an intact legacy alias with a backup, never move local edits"
+
 cp "$HOME/.nanostack/setup.json" "$NH_TMP/global.json"
 mkdir -p "$NH_TMP/project with spaces/.claude/skills/nano-feature"
 cd "$NH_TMP/project with spaces"

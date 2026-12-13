@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="#ejemplo">Ejemplo</a> &middot;
-  <a href="#instalacion">Instalación</a> &middot;
+  <a href="#instalación">Instalación</a> &middot;
   <a href="#dos-perfiles-mismo-rigor">Perfiles</a> &middot;
   <a href="#el-sprint">El sprint</a> &middot;
   <a href="#autopilot">Autopilot</a> &middot;
@@ -39,7 +39,7 @@ Adapters verificados: **Claude Code, Cursor, OpenAI Codex, OpenCode y Gemini CLI
 
 Usá `/nano-think` para definir una idea, `/nano` para armar un plan, `/nano-feature <objetivo>` para implementar y verificar un cambio o `/nano-review` para revisar el diff. Aprobar el plan no autoriza la publicación.
 
-**¿Ya lo tenés instalado?** Para evitar conflictos, `/think`, `/feature` y `/review` ahora llevan el prefijo `nano-`. Después de actualizar el repositorio de Nanostack, corré `./setup --host claude` para Claude Code, o elegí el cliente que usás. Para varios clientes, usá `./setup --host auto`. Los enlaces ajenos y los datos de tus sprints se conservan.
+**¿Ya lo tenés instalado?** Para evitar conflictos, `/think`, `/feature` y `/review` ahora llevan el prefijo `nano-`. Actualizá el repositorio de Nanostack y corré `./setup --host configured` para conservar los clientes elegidos. Si lo instalaste solo en el proyecto, ejecutá el script `setup` del repositorio actualizado con `--local` desde ese proyecto. El instalador respalda los alias anteriores sin modificar y se detiene si no puede verificar una copia. Los datos de tus sprints se conservan.
 
 - **Planificá el cambio.** Definí alcance, archivos, riesgos y pruebas antes de implementar.
 - **Revisá el resultado.** Compará el código con el plan, auditá seguridad y probá el comportamiento.
@@ -50,13 +50,7 @@ Inspirado en [gstack](https://github.com/garrytan/gstack) de [Garry Tan](https:/
 
 ## Instalación
 
-### Recomendado
-
-```bash
-npx create-nanostack
-```
-
-Confirmá la instalación en la terminal. Sin una terminal interactiva, el CLI muestra la ayuda. Si tu versión solo muestra la ayuda, instalá desde Git:
+### Desde Git
 
 ```bash
 git clone https://github.com/garagon/nanostack.git
@@ -64,9 +58,11 @@ cd nanostack
 ./setup --host auto
 ```
 
-Adaptadores verificados: Claude Code, Cursor, OpenAI Codex, OpenCode y Gemini CLI.
+Abrí una sesión nueva del agente en tu proyecto y corré `/nano-run`. Para instalar en un solo cliente, reemplazá `auto` por `claude`, `codex`, `cursor`, `opencode` o `gemini`.
 
-Después corré `/nano-run` en tu agente para configurar el proyecto a través de una conversación.
+### Con el CLI
+
+Corré `npx create-nanostack` en la terminal. Si te pide confirmación, aceptá para instalar. La versión 1.0.1 solo muestra la ayuda; en ese caso, [instalá desde Git](#desde-git).
 
 ### Activación según el agente
 
@@ -75,7 +71,7 @@ Los ejemplos usan la sintaxis de Claude Code. En los demás clientes buscá el m
 | Agente | Acción |
 |--------|--------|
 | Claude Code | Listo. Escribí `/nano-help` para ver los comandos. |
-| Cursor | Cerrá Cursor y abrílo de nuevo, después escribí `/nano-help`. |
+| Cursor | Volvé a abrir Cursor y buscá `nano-help` en el selector de skills. |
 | Codex | Abrí una sesión nueva y buscá `nano-help` en el selector de skills. |
 | OpenCode | Reiniciá tu sesión de OpenCode. |
 | Gemini CLI | Comprobá las skills disponibles con `gemini skills list`. |
