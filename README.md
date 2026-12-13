@@ -45,12 +45,12 @@ Verified adapters: **Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI
 ## Quick start
 
 ```bash
-git clone https://github.com/garagon/nanostack.git
-cd nanostack
-./setup --host auto
+npx create-nanostack
 ```
 
-Start a new agent session in your project and run `/nano-run`. See [requirements](#requirements) and [installation options](#install).
+Type `y` at the Nanostack prompt to install skills for the agents it detects, or press Enter to cancel. After installation, open a new agent session in your project and choose `nano-run`.
+
+See [requirements](#requirements) or [install from Git](#install-from-git) to choose a single client.
 
 Use `/nano-think` to narrow an idea, `/nano` for a plan, `/nano-feature <goal>` to implement and verify a change, or `/nano-review` to review a diff. Automatic plan approval does not authorize publishing.
 
@@ -458,15 +458,27 @@ This gap is the single biggest known caveat in the framework. The roadmap is to 
 
 ## Install
 
-### Install from Git
-
-Follow the [quick start](#quick-start) in a directory where you keep your tools. To install for a single client, replace `auto` with `claude`, `codex`, `cursor`, `opencode` or `gemini`.
-
-The examples use Claude Code's slash syntax. In Codex, look for `nano-think` in the skill picker. Codex and plugin installations may show `nanostack:nano-think`. In other clients, ask for the same name or use the skill menu.
-
 ### Using the CLI
 
-Run `npx create-nanostack` in a terminal. If it asks to install, confirm to continue. Version 1.0.1 shows help instead; use the [Git instructions](#install-from-git) for the new catalog.
+The [quick start](#quick-start) uses [create-nanostack](https://www.npmjs.com/package/create-nanostack). npm may ask to download the CLI first. Nanostack then asks before installing or refreshing skills. With no arguments and input or output redirected, the CLI prints help instead.
+
+```bash
+npx create-nanostack doctor
+```
+
+`doctor` checks the installed files and links. Open a new session to check what your agent actually loaded. The examples use Claude Code's slash syntax. In Codex or a plugin, look for the same skill name with a prefix, such as `nanostack:nano-think`.
+
+### Install from Git
+
+Use Git instead of the CLI to choose a single client or install without Node.js:
+
+```bash
+git clone https://github.com/garagon/nanostack.git
+cd nanostack
+./setup --host auto
+```
+
+Replace `auto` with `claude`, `codex`, `cursor`, `opencode` or `gemini` for one client.
 
 ### Alternative: Gemini CLI
 
@@ -476,7 +488,7 @@ gemini extensions install https://github.com/garagon/nanostack --consent
 
 ### Updating an existing install
 
-After updating the Nanostack checkout, run `./setup --host configured` to refresh the clients you already selected. For a project-only install, run the updated checkout's `setup --local` from that project. Restart the session and check `./setup --list`.
+For a CLI installation, run `npx create-nanostack update`. For a manual Git installation, run `bin/upgrade.sh` from the Nanostack checkout. To refresh links for your saved clients, run `./setup --host configured` there. For a project-only install, run the updated checkout's `setup --local` from that project.
 
 Setup replaces old short names only when they link to this checkout. It backs up unchanged aliases created by the previous installer and stops if it cannot verify a copy. Keep local edits before moving a conflicting folder. Saved sprint data stays in place.
 
@@ -515,6 +527,7 @@ Use WSL, or [Git for Windows](https://git-scm.com/downloads/win) with Bash and s
 - `bash`
 - [`git`](https://git-scm.com/)
 - [`jq`](https://jqlang.github.io/jq/) (`brew install jq`, `apt install jq`, or `choco install jq`)
+- Node.js 18 or later with npm and npx for the CLI only
 - One AI coding agent with a verified adapter: Claude Code, Cursor, OpenAI Codex, OpenCode, or Gemini CLI
 
 Nanostack has no app runtime dependency and no build step. The scripts use standard local tools.
@@ -827,7 +840,7 @@ Dependencies not finished. Run `conductor/bin/sprint.sh status` to check.
 Complete `/nano-review`, `/security`, `/qa` for the active sprint, or bypass with `NANOSTACK_SKIP_GATE=1 git commit ...` for non-sprint commits.
 
 **Skills seem outdated.**
-Run `/nano-update` from Claude Code, or `~/.claude/skills/nanostack/bin/upgrade.sh` from the terminal.
+Follow [Updating an existing install](#updating-an-existing-install), then restart your agent session.
 
 ## Uninstall
 

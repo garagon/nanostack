@@ -39,7 +39,7 @@ Adapters verificados: **Claude Code, Cursor, OpenAI Codex, OpenCode y Gemini CLI
 
 Usá `/nano-think` para definir una idea, `/nano` para armar un plan, `/nano-feature <objetivo>` para implementar y verificar un cambio o `/nano-review` para revisar el diff. Aprobar el plan no autoriza la publicación.
 
-**¿Ya lo tenés instalado?** Para evitar conflictos, `/think`, `/feature` y `/review` ahora llevan el prefijo `nano-`. Actualizá el repositorio de Nanostack y corré `./setup --host configured` para conservar los clientes elegidos. Si lo instalaste solo en el proyecto, ejecutá el script `setup` del repositorio actualizado con `--local` desde ese proyecto. El instalador respalda los alias anteriores sin modificar y se detiene si no puede verificar una copia. Los datos de tus sprints se conservan.
+**¿Ya lo tenés instalado?** Para evitar conflictos, `/think`, `/feature` y `/review` ahora llevan el prefijo `nano-`. [Actualizá tu instalación](#actualizar-nanostack) para usar los nombres nuevos.
 
 - **Planificá el cambio.** Definí alcance, archivos, riesgos y pruebas antes de implementar.
 - **Revisá el resultado.** Compará el código con el plan, auditá seguridad y probá el comportamiento.
@@ -50,7 +50,27 @@ Inspirado en [gstack](https://github.com/garrytan/gstack) de [Garry Tan](https:/
 
 ## Instalación
 
+### Con el CLI
+
+```bash
+npx create-nanostack
+```
+
+Escribí `y` cuando Nanostack te pregunte si querés instalar o actualizar las skills para los agentes que detectó. Enter cancela la operación. Después de instalar, abrí una sesión nueva en tu proyecto y elegí `nano-run`.
+
+npm puede pedirte permiso para descargar [el CLI](https://www.npmjs.com/package/create-nanostack) antes de que Nanostack te pida confirmación. Si lo ejecutás sin argumentos y redirigís la entrada o la salida, el CLI muestra la ayuda sin instalar nada.
+
+Para comprobar los archivos y enlaces de la instalación, corré:
+
+```bash
+npx create-nanostack doctor
+```
+
+Para confirmar qué skills cargó el agente, abrí su selector de skills en una sesión nueva.
+
 ### Desde Git
+
+Usá Git en lugar del CLI si querés elegir un solo cliente o instalar sin Node.js:
 
 ```bash
 git clone https://github.com/garagon/nanostack.git
@@ -58,11 +78,13 @@ cd nanostack
 ./setup --host auto
 ```
 
-Abrí una sesión nueva del agente en tu proyecto y corré `/nano-run`. Para instalar en un solo cliente, reemplazá `auto` por `claude`, `codex`, `cursor`, `opencode` o `gemini`.
+Para instalar en un solo cliente, reemplazá `auto` por `claude`, `codex`, `cursor`, `opencode` o `gemini`.
 
-### Con el CLI
+### Actualizar Nanostack
 
-Corré `npx create-nanostack` en la terminal. Si te pide confirmación, aceptá para instalar. La versión 1.0.1 solo muestra la ayuda; en ese caso, [instalá desde Git](#desde-git).
+Si usaste el CLI, corré `npx create-nanostack update`. Si clonaste el repositorio, corré `bin/upgrade.sh` desde esa carpeta. Para renovar los enlaces de los clientes configurados, usá `./setup --host configured`. Si lo instalaste solo en el proyecto, ejecutá el script `setup` del repositorio actualizado con `--local` desde ese proyecto.
+
+El instalador respalda los alias anteriores si no tienen cambios y se detiene si no puede verificar una copia. Conserva los datos de tus sprints.
 
 ### Activación según el agente
 
@@ -94,7 +116,9 @@ Cada ejemplo trae prompt para pegar, flujo esperado, criterios de éxito y pasos
 
 ### Requisitos
 
+- Bash
 - [Git](https://git-scm.com/)
+- Node.js 18 o posterior con npm y npx, solo para el CLI
 - [jq](https://jqlang.github.io/jq/) (`brew install jq` en macOS, `apt install jq` en Linux, `choco install jq` en Windows)
 - macOS, Linux o Windows (con Git Bash o WSL)
 - Un agente de AI coding con adapter verificado: Claude Code, Cursor, OpenAI Codex, OpenCode o Gemini CLI
@@ -202,7 +226,7 @@ Esta brecha es la mayor salvedad conocida del framework. El plan es sumar la mis
 
 ## Problemas comunes
 
-¿Las skills no aparecen? Reiniciá tu agente (Cursor y Codex lo necesitan; Claude Code no).
+¿Las skills no aparecen? Abrí una sesión nueva y comprobá los archivos con `npx create-nanostack doctor`.
 
 ¿`jq: command not found`? Instalalo con `brew install jq` (macOS) o `apt install jq` (Linux).
 
