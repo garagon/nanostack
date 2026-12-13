@@ -1,0 +1,6 @@
+interface:
+  display_name: "nanostack-nano-doctor"
+  short_description: "Check the installation and active protections"
+  default_prompt: "Use $nano-doctor to check my installation and explain any gaps."
+policy:
+  allow_implicit_invocation: true

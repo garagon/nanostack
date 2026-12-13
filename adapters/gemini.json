@@ -1,15 +1,15 @@
 {
   "host": "gemini",
   "schema_version": "1",
-  "last_verified": "2026-09-10",
+  "last_verified": "2026-12-12",
   "verification": {
     "method": "manual",
-    "evidence": "setup install_gemini installs or links nanostack as a Gemini extension. The extension exposes skills but does not register PreToolUse hooks for shell or write actions. On 2026-09-10, Gemini CLI 0.59.0 linked the local extension in an isolated Linux container; extensions list reported it enabled with context and agent skills. Extension discovery smoke only; no model-driven sprint was exercised."
+    "evidence": "Gemini CLI 0.73.0 skills list reported all 13 skills enabled after setup --host gemini and, separately, in an isolated home with a linked extension. No blocking hooks installed or model-driven sprint tested."
   },
-  "skill_discovery": "extension",
+  "skill_discovery": "native",
   "bash_guard": "instructions_only",
   "write_guard": "instructions_only",
   "phase_gate": "instructions_only",
-  "install_target": "gemini extension",
+  "install_target": "~/.agents/skills/<name>/",
   "doctor_checks": ["commands"]
 }

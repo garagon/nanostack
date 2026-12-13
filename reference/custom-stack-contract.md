@@ -72,7 +72,7 @@ Exit code `1`. This is unchanged from previous behavior and matches what `set -e
 The resolver looks for the custom phase's dependency list in this order:
 
 1. **`phase_graph` in `.nanostack/config.json`**. The library validates the graph (names match the regex, names exist in core ∪ custom ∪ `build`, every `depends_on[]` entry references a name that appears in the graph). Invalid graphs fall back to the default with a stderr warning, so the resolver never sees an invalid topology.
-2. **`depends_on:` in the skill's `SKILL.md` frontmatter**. Both inline (`depends_on: [plan, build]`) and block (`depends_on:\n  - plan\n  - build`) YAML list forms parse. The skill is found via `nano_phase_skill_path`.
+2. **`metadata.nanostack-depends-on` in `SKILL.md`** is a space-separated string of phase IDs, for example `"plan build"`. Use `""` for none. Older skills may still use a top-level `depends_on` YAML list (inline or block). The skill is found via `nano_phase_skill_path`.
 3. If neither lists the phase, `upstream_artifacts` is `{}`.
 
 ## Custom routing contract (PR 5 of architecture vNext)
@@ -148,7 +148,7 @@ The text and Obsidian-dashboard outputs add one row per registered custom phase 
 
 ### Sprint journal
 
-`bin/sprint-journal.sh` emits the existing `/think`, `/plan`, `/review`, `/qa`, `/security`, `/ship` sections for core phases, then iterates over registered custom phases and emits a generic section per phase that has an artifact for the current project:
+`bin/sprint-journal.sh` emits the `/nano-think`, `/nano`, `/nano-review`, `/security`, `/qa`, `/ship` sections for core phases, then iterates over registered custom phases and emits a generic section per phase that has an artifact for the current project:
 
 ```
 ## /audit-licenses
@@ -201,7 +201,7 @@ A failed validation aborts with exit `2` and the message `ERROR: invalid phase g
 
 ### Concurrency lookup
 
-`cmd_batch`'s `get_concurrency` reads the `concurrency:` frontmatter field from a phase's `SKILL.md`. Lookup order:
+`cmd_batch`'s `get_concurrency` reads `metadata.nanostack-concurrency` (legacy: `concurrency`) from a phase's `SKILL.md`. Lookup order:
 
 1. Built-in core skill at `<nanostack_root>/<phase>/SKILL.md`.
 2. Custom skill resolved via `nano_phase_skill_path`. Search order, most-specific to least: configured `skill_roots` from `.nanostack/config.json`, then `<store>/skills/` (where `<store>` comes from `bin/lib/store-path.sh` — the same path `bin/create-skill.sh` writes to), then `<config-dir>/skills/` (covers a global config under `$HOME/.nanostack/`), then the legacy cwd-relative `.nanostack/skills/`, then `$HOME/.claude/skills/` and `$HOME/.agents/skills/` for skills installed outside `.nanostack/`. The store-path-relative entries are the load-bearing ones: a scaffold from a git subdirectory or a no-git project lives in the resolved store, not under cwd.
@@ -225,8 +225,9 @@ What it does:
 - Validates the skill name against the registry's regex (`^[a-z][a-z0-9-]*$`) and rejects any name that collides with a core phase.
 - Resolves the store path the same way every lifecycle script does (via `bin/lib/store-path.sh`): `$NANOSTACK_STORE` if set, otherwise the git repo root's `.nanostack/`, otherwise `$HOME/.nanostack/`. The skill lands at `<store>/skills/<name>/` and the registration is written to `<store>/config.json`. Same path that `save-artifact`, `resolve`, `analytics`, and `conductor` read from. A user invoking the tool from a git subdirectory writes to the repo root (not the subdir); a user without git writes to `$HOME/.nanostack/` (not the cwd).
 - Copies the bundled template (`examples/custom-skill-template/audit-licenses` by default; override with `--from <dir>`).
+- Activates `SKILL.md.in` as `SKILL.md` for bundled templates. User templates with `SKILL.md` are supported.
 - Substitutes the source skill name with `<name>` in `SKILL.md`, `agents/openai.yaml`, and `README.md`.
-- Optionally rewrites the frontmatter `concurrency:` field (`--concurrency read|write|exclusive`) and `depends_on:` field (`--depends-on <phase>`, repeatable).
+- Optionally rewrites the concurrency field (`--concurrency read|write|exclusive`) and dependency field (`--depends-on <phase>`, repeatable).
 - Adds `<name>` to `.custom_phases` in `<store>/config.json`. Idempotent — already-present names are not duplicated. `--no-register` skips this step.
 
 `bin/check-custom-skill.sh` validates a copied or scaffolded skill against the framework contract.
@@ -237,7 +238,7 @@ bin/check-custom-skill.sh .nanostack/skills/license-audit
 
 What it checks:
 
-- `SKILL.md` exists with `name:`, `description:`, and `concurrency:` frontmatter (`concurrency` must be `read`, `write`, or `exclusive`).
+- `SKILL.md` exists with `name`, `description` and `metadata.nanostack-concurrency` (legacy `concurrency`), with concurrency set to `read`, `write` or `exclusive`. Declare workflow metadata as strings. `metadata.nanostack-estimated-tokens` is a decimal string; `estimated_tokens` is accepted for legacy skills.
 - The frontmatter `name:` matches the directory basename. A copied template that still says `name: audit-licenses` inside `license-audit/` would expose `/audit-licenses` to the agent — not what the user intended.
 - `agents/openai.yaml` exists and contains `display_name`, `short_description`, `default_prompt` under `interface:`. The validator uses narrow grep checks instead of a YAML library so it stays portable on any machine with bash + jq + standard tools (no PyYAML or external runtime needed).
 - The `display_name` references the new skill name, catching the same kind of drift in the OpenAI-discovery surface.

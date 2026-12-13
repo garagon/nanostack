@@ -37,7 +37,9 @@ Adapters verificados: **Claude Code, Cursor, OpenAI Codex, OpenCode y Gemini CLI
 
 ## Ejemplo
 
-Para una idea que todavía necesita definición, empezá con `/think`. Para planificar un cambio concreto, usá `/nano`. En un proyecto existente, `/feature <objetivo>` ejecuta un sprint autónomo: aprueba el plan automáticamente y continúa por las fases.
+Usá `/nano-think` para definir una idea, `/nano` para armar un plan, `/nano-feature <objetivo>` para implementar y verificar un cambio o `/nano-review` para revisar el diff. Aprobar el plan no autoriza la publicación.
+
+**¿Ya lo tenés instalado?** Para evitar conflictos, `/think`, `/feature` y `/review` ahora llevan el prefijo `nano-`. Después de actualizar el repositorio de Nanostack, corré `./setup --host claude` para Claude Code, o elegí el cliente que usás. Para varios clientes, usá `./setup --host auto`. Los enlaces ajenos y los datos de tus sprints se conservan.
 
 - **Planificá el cambio.** Definí alcance, archivos, riesgos y pruebas antes de implementar.
 - **Revisá el resultado.** Compará el código con el plan, auditá seguridad y probá el comportamiento.
@@ -54,21 +56,29 @@ Inspirado en [gstack](https://github.com/garrytan/gstack) de [Garry Tan](https:/
 npx create-nanostack
 ```
 
-Un solo comando. Detecta tus agentes, instala todo, corre setup. Adapters verificados hoy: Claude Code, Cursor, OpenAI Codex, OpenCode y Gemini CLI.
+Si tu versión del CLI solo muestra la ayuda, instalá desde Git:
+
+```bash
+git clone https://github.com/garagon/nanostack.git
+cd nanostack
+./setup --host auto
+```
+
+Adaptadores verificados: Claude Code, Cursor, OpenAI Codex, OpenCode y Gemini CLI.
 
 Después corré `/nano-run` en tu agente para configurar el proyecto a través de una conversación.
 
 ### Activación según el agente
 
-Después del install, según tu agente:
+Los ejemplos usan la sintaxis de Claude Code. En los demás clientes buscá el mismo nombre en el selector de skills. Un plugin puede sumar un prefijo como `nanostack:nano-think`.
 
 | Agente | Acción |
 |--------|--------|
 | Claude Code | Listo. Escribí `/nano-help` para ver los comandos. |
 | Cursor | Cerrá Cursor y abrílo de nuevo, después escribí `/nano-help`. |
-| Codex | Corré `codex` en una terminal nueva. |
+| Codex | Abrí una sesión nueva y buscá `nano-help` en el selector de skills. |
 | OpenCode | Reiniciá tu sesión de OpenCode. |
-| Gemini CLI | Corré `gemini` en una terminal nueva. |
+| Gemini CLI | Comprobá las skills disponibles con `gemini skills list`. |
 
 ### Probar primero sin riesgo
 
@@ -111,21 +121,21 @@ Las reglas de lenguaje viven en [`reference/plain-language-contract.md`](referen
 Nanostack es un proceso, no una colección de herramientas. Las skills corren en el orden de un sprint:
 
 ```
-/think → /nano → build → /review → /security → /qa → /ship
+/nano-think → /nano → build → /nano-review → /security → /qa → /ship
 ```
 
 | Skill | Tu especialista | Qué hace |
 |-------|-----------------|----------|
-| `/think` | **CEO / Founder** | Se activa antes de construir. Refina una idea cruda con preguntas, de a una. Explora 2-3 caminos con sus trade-offs. Recorre el diseño con vos, sección por sección. Guarda un brief que los próximos pasos leen. `--autopilot` corre el sprint completo después de aprobar el brief. `--retro` reflexiona sobre lo que ya se hizo. |
+| `/nano-think` | **CEO / Founder** | Se activa antes de construir. Refina una idea cruda con preguntas, de a una. Explora 2-3 caminos con sus trade-offs. Recorre el diseño con vos, sección por sección. Guarda un brief que los próximos pasos leen. `--autopilot` corre el sprint completo después de aprobar el brief. `--retro` reflexiona sobre lo que ya se hizo. |
 | `/nano` | **Eng Manager** | Genera specs de producto (alcance Mediano) o specs de producto + técnico (alcance Grande) antes de los pasos de implementación. Estándares por tipo de proyecto (web, CLI/TUI). |
-| `/review` | **Staff Engineer** | Revisión de código en dos pasadas: estructural y luego adversarial. Propone correcciones y señala decisiones que necesitan tu criterio. Detecta scope drift contra el plan. |
+| `/nano-review` | **Staff Engineer** | Revisión de código en dos pasadas: estructural y luego adversarial. Propone correcciones y señala decisiones que necesitan tu criterio. Detecta scope drift contra el plan. |
 | `/qa` | **QA Lead** | Testing funcional + Visual QA. Toma screenshots y analiza la UI contra los estándares de producto. Modos browser, API, CLI y debug. Reporta errores reproducibles sin editar el código del producto. |
 | `/security` | **Security Engineer** | Auto-detecta tu stack, escanea secretos, inyecciones, auth, CI/CD, vulnerabilidades de IA/LLM. Reporte calificado A-F. |
 | `/ship` | **Release Engineer** | Pre-flight + checks de calidad del repo. Crea el PR, monitorea CI, genera el sprint journal. Después del commit pregunta: corro local, deploy a producción, o terminé. |
 
 ### Modos de intensidad
 
-No todo cambio necesita una auditoría completa. `/review`, `/qa` y `/security` soportan tres modos:
+No todo cambio necesita una auditoría completa. `/nano-review`, `/qa` y `/security` soportan tres modos:
 
 | Modo | Flag | Cuándo usar |
 |------|------|-------------|
@@ -135,23 +145,23 @@ No todo cambio necesita una auditoría completa. `/review`, `/qa` y `/security` 
 
 ## Autopilot
 
-Discutí la idea, aprobá el brief, alejate. El agente corre el sprint completo:
+Partí de una idea y dejá que el agente coordine el trabajo:
 
 ```
-/think --autopilot
+/nano-think --autopilot
 ```
 
-`/think` es interactivo: el agente pregunta, vos contestás, alinean en el brief. Después que aprobás, todo lo demás corre automáticamente:
+`/nano-think` le pasa el brief completo a `/nano-feature` en la misma sesión. El agente coordina el plan, la implementación y las pruebas. Para abrir un PR, hacer merge o desplegar necesita tu autorización.
 
 ```
-/nano → build → /review → /security → /qa → /ship
+/nano → build → /nano-review → /security → /qa → /ship
 ```
 
-**Autopilot avanza con un brief completo, no adivinando.** `/think --autopilot` siempre arma un brief primero. Si el brief tiene los campos requeridos (`value_proposition`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`), `/think` continúa a `/nano` sin pausar. Si falta alguno, `/think` para una vez y hace una sola pregunta enfocada. No inventa campos para seguir.
+**Autopilot avanza con un brief completo, no adivinando.** `/nano-think --autopilot` siempre arma un brief primero. Si el brief tiene los campos requeridos (`value_proposition`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`), `/nano-feature` comienza por `/nano` sin pedirte que repitas el brief. Si falta alguno, `/nano-think` para una vez y hace una sola pregunta enfocada. No inventa campos para seguir.
 
-Autopilot solo para si:
-- `/think` no puede armar el brief desde el contexto (hace una pregunta y sigue)
-- `/review` encuentra issues bloqueantes que necesitan tu decisión
+Autopilot se detiene cuando necesita tu intervención. Por ejemplo:
+- `/nano-think` no puede armar el brief desde el contexto (hace una pregunta y sigue)
+- `/nano-review` encuentra issues bloqueantes que necesitan tu decisión
 - `/security` encuentra vulnerabilidades críticas o altas
 - `/qa` falla los tests
 - Aparece una pregunta de producto que el agente no puede responder
@@ -185,10 +195,10 @@ Honestidad por host: nanostack manda los mismos archivos de skills a todos los a
 | Agente | Bash guard | Write/Edit guard | Phase gate | Qué significa |
 |---|---|---|---|---|
 | Claude Code | enforced (L3) | enforced (L3) | enforced (L3) | Hooks bloquean comandos peligrosos antes de correr. CI verifica continuamente. |
-| Cursor | guided (L0) | guided (L0) | guided (L0) | Skills se cargan como reglas de texto. El agente las lee y debe seguirlas. Sin pre-tool-use hook hoy. |
+| Cursor | guided (L0) | guided (L0) | guided (L0) | Instalación verificada en `~/.agents/skills/`, sin prueba en el editor. |
 | OpenAI Codex | guided (L0) | guided (L0) | guided (L0) | Skills disponibles, sin hooks de bloqueo. |
 | OpenCode | guided (L0) | guided (L0) | guided (L0) | Skills disponibles, sin hooks de bloqueo. |
-| Gemini CLI | guided (L0) | guided (L0) | guided (L0) | Instalado como extensión Gemini, sin hooks de bloqueo. |
+| Gemini CLI | guided (L0) | guided (L0) | guided (L0) | Directorio compartido o extensión opcional, sin hooks de bloqueo. |
 
 Si querés enforcement duro, usá Claude Code. Si aceptás disciplina a nivel agente, los demás corren el mismo workflow guiado. Corré `/nano-doctor` después de instalar para ver el estado real de tu install.
 
@@ -200,7 +210,7 @@ Esta brecha es la mayor salvedad conocida del framework. El plan es sumar la mis
 
 ¿`jq: command not found`? Instalalo con `brew install jq` (macOS) o `apt install jq` (Linux).
 
-¿Phase gate bloqueó tu commit? Completá `/review`, `/security`, `/qa` para el sprint activo. O si el commit no es del sprint: `NANOSTACK_SKIP_GATE=1 git commit ...`.
+¿Phase gate bloqueó tu commit? Completá `/nano-review`, `/security`, `/qa` para el sprint activo. O si el commit no es del sprint: `NANOSTACK_SKIP_GATE=1 git commit ...`.
 
 Para la guía completa de problemas en español (slash commands, jq, phase gate, puerto en uso, Windows, sprints atascados, conflictos de nombres), ver [TROUBLESHOOTING.es.md](TROUBLESHOOTING.es.md). Para temas avanzados (proxy corporativo, doble ejecución en autopilot, telemetría) consultá la versión canónica en inglés: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
@@ -238,7 +248,7 @@ examples/custom-stack-template/compliance-release/
 
 El [README del stack](examples/custom-stack-template/compliance-release/README.md) muestra la instalación. El contrato de directorio para nuevos stacks está en [`reference/custom-stack-examples-technical-spec.md`](reference/custom-stack-examples-technical-spec.md); el contrato del framework que los skills heredan está en [`reference/custom-stack-contract.md`](reference/custom-stack-contract.md).
 
-Un equipo de marketing arma `/audience` y `/campaign`. Un equipo de datos arma `/explore` y `/model`. Un equipo de compliance arma `/license-audit`, `/privacy-check` y `/release-readiness`. Todos componen con `/think` para ideas, `/review` para calidad y `/ship` para entrega.
+Un equipo de marketing arma `/audience` y `/campaign`. Un equipo de datos arma `/explore` y `/model`. Un equipo de compliance arma `/license-audit`, `/privacy-check` y `/release-readiness`. Todos componen con `/nano-think` para ideas, `/nano-review` para calidad y `/ship` para entrega.
 
 Walkthrough completo: [`EXTENDING.md`](EXTENDING.md).
 
@@ -250,7 +260,7 @@ Encima de eso, `bin/render-artifact.sh` renderiza artefactos de fases core y cus
 
 ```bash
 bin/render-artifact.sh plan --latest             # último /nano
-bin/render-artifact.sh review --latest           # /review con contadores de severidad
+bin/render-artifact.sh review --latest           # /nano-review con contadores de severidad
 bin/render-artifact.sh security --latest         # OWASP / STRIDE
 bin/render-artifact.sh license-audit --latest    # fase custom registrada
 bin/render-artifact.sh journal --today           # timeline del sprint
@@ -261,7 +271,7 @@ El output queda en `.nanostack/visual/` al lado del JSON que lo originó. Cada r
 
 El renderer es offline: cada página trae su propio CSS, el Content-Security-Policy bloquea la red externa, no se cargan fonts ni scripts de CDN. El flag `--strict` falla si algún artefacto fuente tiene la integridad rota (`integrity_mismatch`) o sin firmar (`integrity_missing`).
 
-`--interactive` suma botones de copia en `/plan` y `/review` (copy as prompt, copy as Markdown, copy as JSON patch). Usan solo el clipboard local. Sin escrituras a disco, sin llamadas de red, sin form submission.
+`--interactive` suma botones de copia en las vistas `plan` y `review` (copy as prompt, copy as Markdown, copy as JSON patch). Usan solo el clipboard local. Sin escrituras a disco, sin llamadas de red, sin form submission.
 
 Los artefactos visuales son una capa opcional de inspección. Nada depende de ellos: borrar `.nanostack/visual/` no cambia el comportamiento de ningún skill ni el estado del sprint. El contrato vive en `reference/visual-artifact-contract.md`.
 

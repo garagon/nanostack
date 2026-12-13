@@ -38,8 +38,8 @@ if [ -z "$NAME" ] || [ "${NAME#--}" != "$NAME" ]; then
 fi
 shift
 
-if ! printf '%s' "$NAME" | grep -qE "$NANO_PHASE_NAME_RE"; then
-  echo "ERROR: skill name '$NAME' must match ^[a-z][a-z0-9-]*$" >&2
+if ! [[ "$NAME" =~ $NANO_PHASE_NAME_RE ]] || [[ "$NAME" == *--* || "$NAME" == *- || ${#NAME} -gt 64 ]]; then
+  echo "ERROR: skill name '$NAME' must match ^[a-z][a-z0-9-]*$ (max 64 characters, no trailing or repeated hyphens)" >&2
   exit 2
 fi
 
@@ -70,7 +70,7 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --depends-on)
-      if ! printf '%s' "$2" | grep -qE "$NANO_PHASE_NAME_RE"; then
+      if ! [[ "$2" =~ $NANO_PHASE_NAME_RE ]]; then
         echo "ERROR: --depends-on '$2' must match ^[a-z][a-z0-9-]*$" >&2
         exit 2
       fi
@@ -87,8 +87,8 @@ if [ ! -d "$TEMPLATE" ]; then
   echo "ERROR: template directory '$TEMPLATE' does not exist" >&2
   exit 2
 fi
-if [ ! -f "$TEMPLATE/SKILL.md" ]; then
-  echo "ERROR: template '$TEMPLATE' has no SKILL.md" >&2
+if [ ! -f "$TEMPLATE/SKILL.md" ] && [ ! -f "$TEMPLATE/SKILL.md.in" ]; then
+  echo "ERROR: template '$TEMPLATE' has no SKILL.md or SKILL.md.in" >&2
   exit 2
 fi
 
@@ -104,6 +104,10 @@ if [ -e "$DEST" ]; then
 fi
 mkdir -p "$DEST_ROOT"
 cp -R "$TEMPLATE" "$DEST"
+# Bundled examples stay opt-in even when a host scans the whole checkout.
+if [ ! -f "$DEST/SKILL.md" ]; then
+  mv "$DEST/SKILL.md.in" "$DEST/SKILL.md"
+fi
 
 # Substitute the template's source name with the new one wherever the
 # source name appears as a literal token. The template is curated to
@@ -119,17 +123,28 @@ if [ "$TEMPLATE_NAME" != "$NAME" ]; then
   done
 fi
 
-# Optional frontmatter overrides. Both updates target lines that begin
-# with `concurrency:` or `depends_on:` in the SKILL.md frontmatter.
-if [ -n "$CONCURRENCY" ]; then
-  sed "s|^concurrency:.*|concurrency: $CONCURRENCY|" "$DEST/SKILL.md" > "$DEST/SKILL.md.tmp" \
-    && mv "$DEST/SKILL.md.tmp" "$DEST/SKILL.md"
-fi
-if [ -n "$DEPS" ]; then
-  # Build inline list form: depends_on: [a, b, c]
-  DEPS_INLINE=$(echo "$DEPS" | tr ' ' ',' | sed 's/,/, /g')
-  sed "s|^depends_on:.*|depends_on: [$DEPS_INLINE]|" "$DEST/SKILL.md" > "$DEST/SKILL.md.tmp" \
-    && mv "$DEST/SKILL.md.tmp" "$DEST/SKILL.md"
+# Override only the declaration, never example YAML in the body. Preserve
+# the template's dialect so older custom stacks can still be copied.
+if [ -n "$CONCURRENCY$DEPS" ]; then
+  awk -v mode="$CONCURRENCY" -v deps="$DEPS" '
+    /^---[[:space:]]*$/ { marks++; print; next }
+    marks == 1 {
+      if (/^[^[:space:]#-]/) meta=($0 ~ /^metadata:[[:space:]]*$/)
+      if (skip && /^[[:space:]]*-[[:space:]]+/) next
+      skip=0
+      if (mode && (/^concurrency:/ || (meta && /^ +nanostack-concurrency:/)))
+        sub(/:.*/, ": " mode)
+      if (deps && meta && /^ +nanostack-depends-on:/)
+        sub(/:.*/, ": \"" deps "\"")
+      if (deps && /^depends_on:/) {
+        skip=1
+        gsub(/ /, ", ", deps)
+        $0="depends_on: [" deps "]"
+      }
+    }
+    { print }
+  ' "$DEST/SKILL.md" > "$DEST/SKILL.md.tmp"
+  mv "$DEST/SKILL.md.tmp" "$DEST/SKILL.md"
 fi
 
 # Registration in <store>/config.json (idempotent). Same path
@@ -154,4 +169,4 @@ fi
 echo
 echo "Next:"
 echo "  bin/check-custom-skill.sh $DEST"
-echo "  Then restart your agent so it picks up the new skill."
+echo "  To invoke it directly, add $DEST to your agent's skill directory."

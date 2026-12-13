@@ -1,10 +1,10 @@
 ---
 name: privacy-check
-description: Use to detect personal-data collection signals (email forms, payment fields, telemetry libraries) before shipping. Surfaces missing privacy notes. Not a legal review. Triggers on /privacy-check.
-concurrency: read
-depends_on: [build]
-summary: "Release hygiene check for personal-data collection and privacy notes, part of the compliance-release stack."
-estimated_tokens: 220
+description: "Check for personal data collection or telemetry signals and missing privacy notes before a release."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "build"
+  nanostack-estimated-tokens: "220"
 ---
 
 # /privacy-check — Release Privacy Hygiene

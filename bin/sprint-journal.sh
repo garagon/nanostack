@@ -62,7 +62,7 @@ numfield() {
   # Think
   THINK_FILE=$(find_latest think)
   if [ -n "$THINK_FILE" ]; then
-    echo "## /think"
+    echo "## /nano-think"
     echo ""
     VP=$(field '.summary.value_proposition' "$THINK_FILE")
     SCOPE=$(field '.summary.scope_mode' "$THINK_FILE")
@@ -78,7 +78,7 @@ numfield() {
   # Plan
   PLAN_FILE=$(find_latest plan)
   if [ -n "$PLAN_FILE" ]; then
-    echo "## /plan"
+    echo "## /nano"
     echo ""
     GOAL=$(field '.summary.goal' "$PLAN_FILE")
     SCOPE=$(field '.summary.scope' "$PLAN_FILE")
@@ -92,7 +92,7 @@ numfield() {
   # Review
   REVIEW_FILE=$(find_latest review)
   if [ -n "$REVIEW_FILE" ]; then
-    echo "## /review"
+    echo "## /nano-review"
     echo ""
     BLOCKING=$(numfield '.summary.blocking' "$REVIEW_FILE")
     SHOULD=$(numfield '.summary.should_fix' "$REVIEW_FILE")

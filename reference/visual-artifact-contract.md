@@ -8,13 +8,13 @@ This contract is normative for the Visual Artifacts v1 round (2026-05-11). It do
 
 ## Hard invariants
 
-1. **JSON is canonical.** No skill (`/review`, `/security`, `/qa`, `/ship`, `bin/resolve.sh`, conductor) reads HTML as source evidence. HTML can be deleted and regenerated without changing sprint state.
+1. **JSON is canonical.** No skill (`/nano-review`, `/security`, `/qa`, `/ship`, `bin/resolve.sh`, conductor) reads HTML as source evidence. HTML can be deleted and regenerated without changing sprint state.
 2. **Deterministic.** Same source artifact + same renderer version produces semantically equivalent HTML and manifest. Only the manifest `created_at` and timestamp fields are allowed to vary.
 3. **Local.** Output paths live under `$NANOSTACK_STORE/visual/`. The renderer refuses `--out` paths that escape the visual root and refuses to follow a symlinked visual root or any symlinked subdirectory under it.
 4. **Trust-aware.** Every render records source trust. `--strict` rejects `integrity_missing` and `integrity_mismatch`. Without `--strict`, `integrity_mismatch` still fails (exit 3); `integrity_missing` renders with a visible untrusted badge.
 5. **Escaped.** Every string read from JSON passes through `nano_html_escape` or `nano_attr_escape` before reaching HTML.
 6. **Offline.** No external scripts, fonts, CSS, images, telemetry, or analytics. Static-mode CSP defaults to `default-src 'none'`. The interactive mode (see below) widens the policy to allow ONE inline script body, with strict allowlist enforcement.
-7. **Interactive mode is copy-only.** When `--interactive` is passed for `/plan` or `/review`, the page emits three clipboard buttons (copy as prompt / Markdown / JSON patch). The inline script may use only `navigator.clipboard.writeText`. No `fetch`, no `XMLHttpRequest`, no `localStorage`, no `sessionStorage`, no `document.cookie`, no `eval`, no `new Function`, no `<form>`, no `document.write`, no `window.open`. Other phases reject `--interactive` with exit 1.
+7. **Interactive mode is copy-only.** When `--interactive` is passed for `plan` or `review`, the page emits three clipboard buttons (copy as prompt / Markdown / JSON patch). The inline script may use only `navigator.clipboard.writeText`. No `fetch`, no `XMLHttpRequest`, no `localStorage`, no `sessionStorage`, no `document.cookie`, no `eval`, no `new Function`, no `<form>`, no `document.write`, no `window.open`. Other phases reject `--interactive` with exit 1.
 
 A consumer that depends on any of these invariants can read the manifest (see below) to confirm the render produced today's contract.
 
@@ -45,14 +45,14 @@ bin/render-artifact.sh stack [<name>] [--strict] [--manifest-only]
 |------|----------|
 | `--latest` | Resolve source with `find-artifact.sh --no-session-sync`. |
 | `--strict` | Require `nano_artifact_trust == verified` for the source artifact (phase renders) or for every aggregated source (journal / stack). Aggregate strict mode allows `missing` (a phase not run yet) but rejects `integrity_missing` and `integrity_mismatch`. |
-| `--interactive` | Enable copy-only clipboard buttons. Supported only for `/plan` and `/review`. Exit 1 elsewhere. |
+| `--interactive` | Enable copy-only clipboard buttons. Supported only for `plan` and `review`. Exit 1 elsewhere. |
 | `--out <path>` | Write HTML to explicit path. Path must lexically normalize under `$NANOSTACK_STORE/visual/` and may not traverse a symlinked directory. The leaf file may not pre-exist as a symlink or directory. |
 | `--manifest-only` | Write manifest only. The strict check still runs first, so a malformed source still produces exit 3. |
 
 | Exit | Meaning |
 |------|---------|
 | 0 | Render succeeded. Output path printed to stdout. |
-| 1 | Input error: missing artifact, invalid JSON, phase mismatch, unsupported phase, malformed stack name, `--interactive` requested outside `/plan` and `/review`. |
+| 1 | Input error: missing artifact, invalid JSON, phase mismatch, unsupported phase, malformed stack name, `--interactive` requested outside `plan` and `review`. |
 | 3 | Trust failure (`integrity_mismatch` always; `integrity_missing` only under `--strict`). For `journal --strict` and `stack --strict`, the check runs BEFORE the `--manifest-only` early exit so neither path can ship a `"strict": true` manifest while an aggregated source is tampered. |
 | 4 | Unsafe output path: outside the visual root, symlinked subdirectory, symlinked leaf, directory at leaf, or symlinked visual root. Also returned when `mktemp` fails to create the HTML temp, the manifest temp, or the per-render scratch directory (treated as an unsafe-environment signal, not retried). |
 
@@ -121,7 +121,7 @@ Validation rules:
 - `source_artifacts` length is at least 1. Phase renders have one entry; journal aggregates every registered phase; stack renders include the stack definition file (or `.nanostack/config.json` for `stack default`) as the first source, plus one entry per phase.
 - `output_path` is absolute and under `$NANOSTACK_STORE/visual/`.
 - `renderer.version` is present.
-- `interactive` is `true` only for `/plan` and `/review` renders with `--interactive`.
+- `interactive` is `true` only for `plan` and `review` renders with `--interactive`.
 
 Even failure modes ("Stack invalid", "Stack not found") produce a manifest with a synthetic `stack:<name>` source so downstream consumers always see at least one entry.
 

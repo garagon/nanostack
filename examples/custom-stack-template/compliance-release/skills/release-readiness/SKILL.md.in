@@ -1,10 +1,10 @@
 ---
 name: release-readiness
-description: Use after review/qa/security/license-audit/privacy-check to compose a release decision before /ship. Returns OK only when all required upstream evidence is present and clean. Triggers on /release-readiness.
-concurrency: read
-depends_on: [review, qa, security, license-audit, privacy-check]
-summary: "Composes core + custom release evidence into a single gate before /ship, part of the compliance-release stack."
-estimated_tokens: 240
+description: "Combine review, security, QA, license and privacy evidence into a release decision for the example stack."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "review security qa license-audit privacy-check"
+  nanostack-estimated-tokens: "240"
 ---
 
 # /release-readiness — Release Decision Composer

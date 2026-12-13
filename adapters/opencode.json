@@ -1,15 +1,15 @@
 {
   "host": "opencode",
   "schema_version": "1",
-  "last_verified": "2026-09-10",
+  "last_verified": "2026-12-12",
   "verification": {
     "method": "manual",
-    "evidence": "setup install_opencode symlinks the source dir under ~/.agents/skills/nanostack. No pre-action hook integration exists. On 2026-09-10, setup --host opencode completed in an isolated Linux container; OpenCode 1.18.30 debug skill listed installed Nanostack skill paths. Installation/discovery smoke only, not a complete skill inventory or model-driven sprint."
+    "evidence": "OpenCode 1.19.6 debug skill listed all 13 Nanostack skills from an isolated installation. No blocking hooks installed or model-driven sprint tested."
   },
   "skill_discovery": "skill_folder",
   "bash_guard": "instructions_only",
   "write_guard": "instructions_only",
   "phase_gate": "instructions_only",
-  "install_target": "~/.agents/skills/nanostack",
+  "install_target": "~/.agents/skills/<name>/",
   "doctor_checks": ["commands"]
 }

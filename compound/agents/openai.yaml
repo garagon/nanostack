@@ -1,0 +1,6 @@
+interface:
+  display_name: "nanostack-compound"
+  short_description: "Record a solution for future changes"
+  default_prompt: "Use $compound to record the lesson from this fix."
+policy:
+  allow_implicit_invocation: true

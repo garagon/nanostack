@@ -1,13 +1,15 @@
 ---
 name: compound
-description: Document what you learned during this sprint. Reads artifacts, writes structured solutions to know-how/solutions/. Run after /ship or after fixing a significant bug. Triggers on /compound.
-concurrency: write
-depends_on: [ship]
-summary: "Knowledge capture. Documents bugs, patterns, decisions from sprint artifacts."
-estimated_tokens: 250
+description: "Capture a reusable lesson after a fix or release. Use for recording a decision, not for reviewing an open change."
+metadata:
+  nanostack-concurrency: write
+  nanostack-depends-on: "ship"
+  nanostack-estimated-tokens: "250"
 ---
 
 # /compound - Knowledge Compounding
+
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
 After a sprint or a significant fix, extract what you learned into structured, searchable documents. Next time the agent plans or reviews, it finds these automatically.
 
@@ -16,7 +18,7 @@ After a sprint or a significant fix, extract what you learned into structured, s
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" compound
 unset _P
 ```
@@ -35,19 +37,19 @@ unset _P
 Resolve all sprint phase artifacts in one call:
 
 ```bash
-~/.claude/skills/nanostack/bin/resolve.sh compound
+"$NANOSTACK_ROOT"/bin/resolve.sh compound
 ```
 
 The output is JSON with `upstream_artifacts` containing paths for think, plan, review, security, qa, and ship artifacts (only those that exist within the last 2 days). Read what's available. Focus on:
-- `/review` findings that were fixed (these are bugs worth documenting)
+- `/nano-review` findings that were fixed (these are bugs worth documenting)
 - `/security` findings that were resolved (these are patterns worth remembering)
-- `/think` scope decisions (these are decisions worth recording)
+- `/nano-think` scope decisions (these are decisions worth recording)
 - `/qa` failures that were debugged (these are bugs with investigation trails)
 
-**Report-only ship check.** Read the ship artifact's `run_mode`. If it is `"report_only"`, `/ship` only previewed the delivery and nothing was published (no commit, no PR, no deploy). Tell the user plainly that the ship was report-only, then keep going: the investigation from `/review`, `/security`, and `/qa` is still worth capturing if it was non-trivial. But do not write a solution or summary that claims work was shipped or that the sprint closed. There is no shipment to record yet.
+**Report-only ship check.** Read the ship artifact's `run_mode`. If it is `"report_only"`, `/ship` only previewed the delivery and nothing was published (no commit, no PR, no deploy). Tell the user plainly that the ship was report-only, then keep going: the investigation from `/nano-review`, `/security`, and `/qa` is still worth capturing if it was non-trivial. But do not write a solution or summary that claims work was shipped or that the sprint closed. There is no shipment to record yet.
 
 ```bash
-SHIP_ARTIFACT=$(~/.claude/skills/nanostack/bin/resolve.sh compound 2>/dev/null | jq -r '.upstream_artifacts.ship // empty')
+SHIP_ARTIFACT=$("$NANOSTACK_ROOT"/bin/resolve.sh compound 2>/dev/null | jq -r '.upstream_artifacts.ship // empty')
 SHIP_RUN_MODE=$(jq -r '.run_mode // "normal"' "$SHIP_ARTIFACT" 2>/dev/null || echo "normal")
 ```
 
@@ -68,9 +70,9 @@ Skip:
 Before creating a new document, search for related ones:
 
 ```bash
-~/.claude/skills/nanostack/bin/find-solution.sh "relevant keywords"
-~/.claude/skills/nanostack/bin/find-solution.sh --tag relevant-tag
-~/.claude/skills/nanostack/bin/find-solution.sh --file affected/file/path
+"$NANOSTACK_ROOT"/bin/find-solution.sh "relevant keywords"
+"$NANOSTACK_ROOT"/bin/find-solution.sh --tag relevant-tag
+"$NANOSTACK_ROOT"/bin/find-solution.sh --file affected/file/path
 ```
 
 If a closely related solution exists:
@@ -93,7 +95,7 @@ Do not create duplicates. One good document beats two partial ones.
 For each significant learning, create a document:
 
 ```bash
-~/.claude/skills/nanostack/bin/save-solution.sh <type> "<title>" "tag1,tag2,tag3"
+"$NANOSTACK_ROOT"/bin/save-solution.sh <type> "<title>" "tag1,tag2,tag3"
 ```
 
 Types:
@@ -148,7 +150,7 @@ Total solutions in project: 12
 After reporting, save the artifact. Run this command now — do not skip it:
 
 ```bash
-~/.claude/skills/nanostack/bin/save-artifact.sh compound '<json with phase, summary including solutions_created, solutions_updated, total_solutions, context_checkpoint including summary, key_files, decisions_made, open_questions>'
+"$NANOSTACK_ROOT"/bin/save-artifact.sh compound '<json with phase, summary including solutions_created, solutions_updated, total_solutions, context_checkpoint including summary, key_files, decisions_made, open_questions>'
 ```
 
 ### 7. Check graduation candidates
@@ -156,7 +158,7 @@ After reporting, save the artifact. Run this command now — do not skip it:
 After saving solutions, check if any existing solutions now meet graduation criteria:
 
 ```bash
-~/.claude/skills/nanostack/bin/graduate.sh
+"$NANOSTACK_ROOT"/bin/graduate.sh
 ```
 
 If candidates exist, report them:
@@ -179,14 +181,14 @@ Consider re-running: /investigate --diarize <subject>
 
 Then tell the user:
 
-> Knowledge captured. These solutions will be found automatically by /nano during planning and /review during code review.
+> Knowledge captured. These solutions will be found automatically by /nano during planning and /nano-review during code review.
 
 ## Telemetry finalize
 
 Before returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" compound success
 unset _F
 ```
@@ -200,5 +202,5 @@ Pass `abort` or `error` instead of `success` if compound did not complete normal
 - **Use the exact file paths.** `src/api/webhooks/stripe.ts` is searchable. "The webhook file" is not.
 - **Tags are for search, not decoration.** Use terms someone would grep for: `stripe`, `webhooks`, `hmac`, not `payment-processing-integration`.
 - **Set severity accurately.** Solutions are ranked by severity when searched. Don't leave everything as medium.
-- **Update, don't duplicate.** If ~/.claude/skills/nanostack/bin/find-solution.sh returns a close match, update that document.
+- **Update, don't duplicate.** If "$NANOSTACK_ROOT"/bin/find-solution.sh returns a close match, update that document.
 - **The Prevention section is the highest-value section.** A bug fix helps once. A prevention rule helps every future sprint.

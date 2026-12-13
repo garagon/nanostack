@@ -99,7 +99,7 @@ fi
 #
 # Codex flagged the in-progress leak on the PR 4 fourth review pass:
 # the previous default-sprint branch only consulted phase_completed,
-# so an active /review showed up in ready_phases and could trigger
+# so an active /nano-review showed up in ready_phases and could trigger
 # duplicate starts.
 SESSION_READY="[]"
 SESSION_NEXT=""
@@ -200,7 +200,10 @@ else
     guided:qa)       MSG="I will try the feature end to end and confirm it behaves." ;;
     guided:ship)     MSG="I will package the result so you can try it." ;;
     guided:compound) MSG="Done. I will record what I learned for next time." ;;
-    professional:review)   MSG="Run /review to check scope, structure, and edge cases." ;;
+    professional:think)    MSG="Run /nano-think to clarify the goal." ;;
+    professional:plan)     MSG="Run /nano to plan the change." ;;
+    professional:build)    MSG="Implement the approved plan before verification." ;;
+    professional:review)   MSG="Run /nano-review to check scope, structure, and edge cases." ;;
     professional:security) MSG="Run /security to audit for vulnerabilities." ;;
     professional:qa)       MSG="Run /qa to verify the feature works." ;;
     professional:ship)     MSG="Run /ship to commit, push, and create the PR." ;;

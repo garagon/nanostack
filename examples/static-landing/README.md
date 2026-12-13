@@ -48,36 +48,36 @@ Pick one of the three feature prompts below.
 
 ## Prompt to try
 
-Each fits one sprint of about 10 to 15 minutes. Use `/feature` for autopilot or `/think` if you want the agent to challenge scope first.
+Each fits one sprint of about 10 to 15 minutes. Use `/nano-feature` for autopilot or `/nano-think` if you want the agent to challenge scope first.
 
 **Easiest. Sharper hero copy.**
 
 ```
-/feature Rewrite the hero headline and lede so a stranger lands on this page and understands in five seconds what Crumb is for and why it is different from the notes app on their phone. Keep the layout. One line for the headline, two lines max for the lede.
+/nano-feature Rewrite the hero headline and lede so a stranger lands on this page and understands in five seconds what Crumb is for and why it is different from the notes app on their phone. Keep the layout. One line for the headline, two lines max for the lede.
 ```
 
 **Medium. Add a testimonials section.**
 
 ```
-/feature Add a testimonials section between "Why Crumb" and the waitlist. Three short quotes with a name and role. Keep the visual style consistent with the existing feature cards. Do not add images or an external font.
+/nano-feature Add a testimonials section between "Why Crumb" and the waitlist. Three short quotes with a name and role. Keep the visual style consistent with the existing feature cards. Do not add images or an external font.
 ```
 
 **Higher pushback. Pricing.**
 
 ```
-/think I want to add a pricing section so visitors know what this will cost. Push back if you think a pricing table is wrong for a pre-launch waitlist landing. If you do push back, suggest the smallest version that still answers "is this free, paid, or freemium" without committing to numbers.
+/nano-think I want to add a pricing section so visitors know what this will cost. Push back if you think a pricing table is wrong for a pre-launch waitlist landing. If you do push back, suggest the smallest version that still answers "is this free, paid, or freemium" without committing to numbers.
 ```
 
-The third prompt is the interesting one for a founder. There is a real argument that pricing on a pre-launch waitlist hurts conversion more than it helps, and a good `/think` should surface that before `/nano` writes a price table.
+The third prompt is the interesting one for a founder. There is a real argument that pricing on a pre-launch waitlist hurts conversion more than it helps, and a good `/nano-think` should surface that before `/nano` writes a price table.
 
 ## Expected Nanostack flow
 
 In about 10 to 15 minutes you should see:
 
-1. `/think` (or `/feature`'s implicit think) names the smallest version. For copy work it should ask who the visitor is and what they would compare Crumb to.
+1. `/nano-think` (or `/nano-feature`'s implicit think) names the smallest version. For copy work it should ask who the visitor is and what they would compare Crumb to.
 2. `/nano` writes a plan that lists every file it will touch. For all three feature ideas this should be exactly one file (`index.html`).
 3. The agent edits `index.html`. No new files, no `package.json`, no asset folder.
-4. `/review` reports on the diff. Look for a one-line summary plus auto-fixes (semantic HTML, missing `alt` attributes if you add images, contrast issues).
+4. `/nano-review` reports on the diff. Look for a one-line summary plus auto-fixes (semantic HTML, missing `alt` attributes if you add images, contrast issues).
 5. `/security` rates the change. With no scripts and no form submissions it should land at A.
 6. `/qa` opens the page and checks the new section renders correctly across viewport widths.
 7. `/ship` closes the sprint.
@@ -100,9 +100,9 @@ If any of these is false, the example or the install needs attention. Run `/nano
 
 ## What this teaches
 
-- How `/think` reframes a vague visual ask ("make the headline better") into questions about audience, comparison set, and the one thing the visitor must learn first.
+- How `/nano-think` reframes a vague visual ask ("make the headline better") into questions about audience, comparison set, and the one thing the visitor must learn first.
 - How `/nano` constrains scope to one file and refuses to silently introduce a build step or a font CDN.
-- How `/review` catches taste-side regressions: heading hierarchy, contrast, alt text, semantic landmarks, behavior on narrow viewports.
+- How `/nano-review` catches taste-side regressions: heading hierarchy, contrast, alt text, semantic landmarks, behavior on narrow viewports.
 - How `/security` treats a static landing as a real surface (no inline scripts, no third-party trackers) instead of waving it through as "just HTML".
 - How `/qa` actually opens the page and confirms the new section renders, not just that the markup is well-formed.
 - How nanostack stays inside this directory and never silently rewrites your design system, your tokens file, or any sibling project.

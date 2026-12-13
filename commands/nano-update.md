@@ -3,10 +3,10 @@ description: Update nanostack to the latest version
 allowed-tools: Bash
 ---
 
-Run the nanostack upgrade script:
+Resolve the trusted Nanostack checkout from this command's symlink or the `source` field of `~/.nanostack/setup.json`. Set `NANOSTACK_ROOT` to that checkout, not to the current project. Stop if the source is missing or ambiguous.
 
 ```bash
-~/.claude/skills/nanostack/bin/upgrade.sh
+"$NANOSTACK_ROOT/bin/upgrade.sh"
 ```
 
 If the upgrade pulls new commits, report what changed. If setup needs to re-run, it will do so automatically.

@@ -48,9 +48,11 @@ Verified adapters: **Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI
 npx create-nanostack
 ```
 
-Run `/nano-run` in your agent to configure the project. See [requirements](#requirements) and [installation options](#install).
+If you see help, [install from Git](#install-from-git). Then run `/nano-run` in your agent to configure the project. See [requirements](#requirements) and [installation options](#install).
 
-Start with `/think` to work through an idea, or `/nano` to plan a defined change. For an autonomous sprint in an existing project, use `/feature <goal>`; it automatically approves the plan and continues through the phases.
+Use `/nano-think` to narrow an idea, `/nano` for a plan, `/nano-feature <goal>` to implement and verify a change, or `/nano-review` to review a diff. Automatic plan approval does not authorize publishing.
+
+**Upgrading?** `/think`, `/feature` and `/review` are now `/nano-think`, `/nano-feature` and `/nano-review` to avoid command conflicts. [Refresh the links](#updating-an-existing-install) after updating your checkout.
 
 ## What changes after installing Nanostack
 
@@ -82,7 +84,7 @@ Each example has a copy-paste prompt, expected sprint flow, success criteria, an
 | If you are... | Start here |
 |---|---|
 | New to agent workflows | Try [`starter-todo`](examples/starter-todo/), then run `/nano-run` |
-| Already shipping with AI agents | Install Nanostack, then start with `/think` or `/feature` |
+| Already shipping with AI agents | Install Nanostack, then start with `/nano-think` or `/nano-feature` |
 | Evaluating safety | Read [Guard](#guard) and the [host enforcement matrix](#what-enforces-on-which-agent) |
 | Building your own workflow | Start with [`EXTENDING.md`](EXTENDING.md) and [`compliance-release`](examples/custom-stack-template/compliance-release/) |
 | Inspecting what the agent did | Render any phase as local HTML with [visual artifacts](#visual-artifacts) (`bin/render-artifact.sh`) |
@@ -107,10 +109,10 @@ The built-in sprint is the default stack:
 
 |        | Step              | What the specialist does                                                |
 | ------ | ----------------- | ----------------------------------------------------------------------- |
-| **01** | `/think`          | Refines your rough idea through questions. Finds the smallest useful version. |
+| **01** | `/nano-think`          | Refines your rough idea through questions. Finds the smallest useful version. |
 | **02** | `/nano`           | Plans the implementation. Names files, risks, and checks.               |
 | **03** | build             | You or the agent writes the code.                                       |
-| **04** | `/review`         | Two-pass code review. Scope drift detection. Auto-fixes the mechanical. |
+| **04** | `/nano-review`         | Checks the diff against the plan and reports problems for the builder. |
 | **05** | `/security`       | OWASP A01-A10 audit + STRIDE threat modeling. Graded A-F.               |
 | **06** | `/qa`             | Tests the thing. Browser, API, CLI, or root-cause debug.                |
 | **07** | `/ship`           | PR creation, CI verification, release notes, sprint journal. Production deployment stays explicit and user-controlled. |
@@ -147,34 +149,34 @@ A detailed per-host matrix (Bash guard, Write/Edit guard, phase gate) lives furt
 Nanostack is a process, not a collection of tools. The skills run in the order a sprint runs:
 
 ```
-/think → /nano → build → /review → /security → /qa → /ship
+/nano-think → /nano → build → /nano-review → /security → /qa → /ship
 ```
 
-Each skill feeds into the next. `/nano` writes an artifact that `/review` reads for scope drift detection. `/review` catches conflicts with `/security` findings. `/ship` verifies everything is clean before creating the PR. On Claude Code the phase gate enforces the pipeline at the hook layer: `git commit` is blocked until review, security, and qa have fresh artifacts. On agents without hook support the same gate runs as guided instructions, so the safety depends on the agent following them; see [What enforces on which agent](#what-enforces-on-which-agent).
+Each skill feeds into the next. `/nano` writes an artifact that `/nano-review` reads for scope drift detection. `/nano-review` catches conflicts with `/security` findings. `/ship` verifies everything is clean before creating the PR. On Claude Code the phase gate enforces the pipeline at the hook layer: `git commit` is blocked until review, security, and qa have fresh artifacts. On agents without hook support the same gate runs as guided instructions, so the safety depends on the agent following them; see [What enforces on which agent](#what-enforces-on-which-agent).
 
 | Skill | Your specialist | What they do |
 |-------|----------------|--------------|
-| `/think` | **Product discovery** | Activates before you build. Refines a rough idea through questions, one at a time. Explores 2-3 approaches with trade-offs. Walks the design with you, section by section. Saves a brief your next steps read. Supports guided archetypes, search privacy modes (`local_only`, `private`, `public`), `--retro` for sprint reflection, and `--autopilot` after the brief is complete. |
+| `/nano-think` | **Product discovery** | Activates before you build. Refines a rough idea through questions, one at a time. Explores 2-3 approaches with trade-offs. Walks the design with you, section by section. Saves a brief your next steps read. Supports guided archetypes, search privacy modes (`local_only`, `private`, `public`), `--retro` for sprint reflection, and `--autopilot` after the brief is complete. |
 | `/nano` | **Eng Manager** | Auto-generates product specs (Medium scope) or product + technical specs (Large scope) before implementation steps. Product standards for web (shadcn/ui), CLI/TUI (Bubble Tea, Rich, Ink, Ratatui). Stack defaults with CLI preference for beginners. |
-| `/review` | **Staff Engineer** | Two-pass code review: structural then adversarial. Reports proposed repairs and decisions needing your input. Detects scope drift against the plan. Cross-references `/security` with 10 conflict precedents. |
+| `/nano-review` | **Staff Engineer** | Two-pass code review: structural then adversarial. Reports proposed repairs and decisions needing your input. Detects scope drift against the plan. Cross-references `/security` with 10 conflict precedents. |
 | `/qa` | **QA Lead** | Functional testing + Visual QA. Takes screenshots and analyzes UI against product standards. Browser, API, CLI and debug modes. Reports reproducible bugs without editing product code. |
-| `/security` | **Security Engineer** | Auto-detects your stack, scans secrets, injection, auth, CI/CD, AI/LLM vulnerabilities. Graded report (A-F). Cross-references `/review` for conflict detection. Every finding includes the fix. |
+| `/security` | **Security Engineer** | Auto-detects your stack, scans secrets, injection, auth, CI/CD, AI/LLM vulnerabilities. Graded report (A-F). Cross-references `/nano-review` for conflict detection. Every finding includes the fix. |
 | `/ship` | **Release Engineer** | Pre-flight + repo quality checks. PR creation, CI monitoring, sprint journal. After commit, asks: run locally, deploy to production, or done. Production path guides through hosting, domain, monitoring, costs. |
 
 ### Power tools
 
 | Skill | What it does |
 |-------|-------------|
-| `/compound` | **Knowledge** | Documents solved problems after each sprint. Three types: bug, pattern, decision. Solutions evolve across sprints: validated and applied_count track which solutions actually work. `/nano` and `/review` search past solutions automatically, ranked by proven value. Checks if any solutions are ready to graduate into skill files. |
+| `/compound` | **Knowledge** | Documents solved problems after each sprint. Three types: bug, pattern, decision. Solutions evolve across sprints: validated and applied_count track which solutions actually work. `/nano` and `/nano-review` search past solutions automatically, ranked by proven value. Checks if any solutions are ready to graduate into skill files. |
 | `/guard` | **Safety** | Layered safety: block rules run first, then the global gates run before any allowlist or in-project shortcut (phase-aware concurrency that blocks writes during read-only phases, phase gate that blocks commit/push until review+security+qa pass, and budget gate), so a safe-listed or in-project command cannot skip them. Safe reads (git status, ls, cat) are allowlisted only after those gates pass. Write/Edit hooks deny protected secret and system paths after resolving symlinks, and block every Write/Edit/MultiEdit during a read-only phase via the same shared concurrency check. Blocked commands get a safer alternative. `/freeze` asks the agent to keep edits within one directory (guided, not hook-enforced). Rules in `guard/rules.json`. |
 | `/conductor` | **Orchestrator** | Parallel agent sessions with auto-batching. `sprint.sh batch` reads skill concurrency metadata and groups parallel-safe phases. Session resume on crash. Dependency validation before each phase. No daemon, just atomic file ops. |
-| `/feature` | **Builder** | Add functionality to an existing project. Skips /think, goes straight to plan, build, review, audit, test, ship. |
+| `/nano-feature` | **Builder** | Add functionality to an existing project. Skips /nano-think, goes straight to plan, build, review, audit, test, ship. |
 | `/nano-run` | **Onboarding** | First-time setup. Reads session profile and host capabilities, writes a setup artifact, detects legacy installs, and refuses silent permission repair. Configures stack, permissions, and work preferences through a conversation. |
 | `/nano-help` | **Reference** | Quick reference for all nanostack commands and how to use them. |
 
 ### Intensity modes
 
-Not every change needs a full audit. `/review`, `/qa` and `/security` support three modes:
+Not every change needs a full audit. `/nano-review`, `/qa` and `/security` support three modes:
 
 | Mode | Flag | When to use |
 |------|------|-------------|
@@ -202,7 +204,7 @@ Specs are presented for approval before implementation. If the spec is wrong, ev
 You:    I want to build a security scanner for cloud misconfigurations.
         We keep finding S3 buckets left public and IAM roles that are
         way too broad. Last month a public bucket caused an incident.
-You:    /think
+You:    /nano-think
 
 Agent:  I'm going to push back on "security scanner." A scanner finds
         problems after they exist. But you said last month a public
@@ -227,7 +229,7 @@ You:    /nano
 
 You:    [builds the feature]
 
-You:    /review
+You:    /nano-review
         Review: 3 findings (2 proposed repairs, 1 decision). Scope drift: CLEAN.
 
 You:    /security
@@ -246,7 +248,7 @@ You said "security scanner." The agent said "you're building a prevention gate" 
 
 ## Think brief
 
-Every `/think` run saves a shareable markdown brief to `.nanostack/know-how/briefs/`. Not the JSON artifact. A clean document you can send to your team, paste into a doc, or open in Obsidian.
+Every `/nano-think` run saves a shareable markdown brief to `.nanostack/know-how/briefs/`. Not the JSON artifact. A clean document you can send to your team, paste into a doc, or open in Obsidian.
 
 ```markdown
 # Think Brief: S3 Public Access Prevention Gate
@@ -273,14 +275,14 @@ Validated. Scanner finds problems after they exist, gate prevents them.
 
 The brief answers: what are we building, for whom, why this scope, and what could go wrong. Share it before writing code.
 
-On your second sprint onward, `/think` reads your last 3 briefs and the latest retro. Instead of starting from zero, it opens with context: "Last sprints: webhook signature gate, IAM role checks. The retro recommended rate limiting. What are we working on next?"
+On your second sprint onward, `/nano-think` reads your last 3 briefs and the latest retro. Instead of starting from zero, it opens with context: "Last sprints: webhook signature gate, IAM role checks. The retro recommended rate limiting. What are we working on next?"
 
 ## Retro
 
-After a sprint, use `/think --retro` to reflect on what shipped:
+After a sprint, use `/nano-think --retro` to reflect on what shipped:
 
 ```
-You:    /think --retro
+You:    /nano-think --retro
 
 Agent:  Reading sprint data...
 
@@ -295,7 +297,7 @@ Agent:  Reading sprint data...
         limiting. Fixed in the sprint but wasn't in the plan.
 
         Recurring: This is the third sprint with missing rate
-        limiting findings. Consider adding it to /review's
+        limiting findings. Consider adding it to /nano-review's
         graduated rules.
 
         Recommendation: Next sprint should add IAM role scope
@@ -306,27 +308,27 @@ Retro reads the sprint journal, compound solutions, pattern report, and git metr
 
 ## Autopilot
 
-Discuss the idea, approve the brief, walk away. The agent runs the full sprint:
+Start with a rough idea and let the agent coordinate the work:
 
 ```
-/think --autopilot
+/nano-think --autopilot
 ```
 
-`/think` is interactive: the agent asks questions, you answer, you align on the brief. After you approve, everything else runs automatically:
+`/nano-think` hands the completed brief to `/nano-feature` in the same session. It coordinates planning, implementation and verification. Opening a PR, merging or deploying still requires your approval.
 
 ```
-/nano → build → /review → /security → /qa → /ship
+/nano → build → /nano-review → /security → /qa → /ship
 ```
 
 On Claude Code the phase gate enforces the pipeline at the hook layer: even if the agent judges a task as "simple" and tries to skip review or security, `git commit` is blocked until all phases have fresh artifacts. The hook stops the commit, no instructions involved. On agents that do not support pre-action hooks the same gate runs as a rule the agent reads; the gate is honest about the difference and `/nano-doctor` reports the actual level for your install.
 
-**Autopilot continues after a complete brief, not after blind guessing.** `/think --autopilot` always produces a brief first. If the brief has the required fields (`value_proposition`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`), `/think` continues to `/nano` without pausing. If any required field is missing, `/think` stops once and asks one focused question. It does not invent fields to keep moving.
+**Autopilot continues after a complete brief, not after blind guessing.** `/nano-think --autopilot` always produces a brief first. If the brief has the required fields (`value_proposition`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`), `/nano-feature` starts with `/nano` without asking you to repeat the brief. If any required field is missing, `/nano-think` stops once and asks one focused question. It does not invent fields to keep moving.
 
 If the premise is not validated yet, that is allowed as long as the brief says so explicitly. Nanostack will steer the sprint toward a probe instead of pretending the idea is proven.
 
-Autopilot only stops if:
-- `/think` cannot fill the brief from context (asks one question, then continues)
-- `/review` finds blocking issues that need your decision
+Autopilot pauses when it needs your input. For example:
+- `/nano-think` cannot fill the brief from context (asks one question, then continues)
+- `/nano-review` finds blocking issues that need your decision
 - `/security` finds critical or high vulnerabilities
 - `/qa` tests fail
 - A product question comes up the agent can't answer from context
@@ -334,7 +336,7 @@ Autopilot only stops if:
 
 Between steps the agent shows status:
 ```
-Autopilot: build complete. Running /review...
+Autopilot: build complete. Running /nano-review...
 Autopilot: review clean (5 findings, 0 blocking). Running /security...
 Autopilot: security grade A. Running /qa...
 Autopilot: qa passed (12 tests, 0 failed). Running /ship...
@@ -347,9 +349,9 @@ Nanostack works well with one agent. It gets interesting with three running at o
 `/conductor` coordinates multiple sessions. Each agent claims a phase, executes it and the next agent picks up the artifact. Review, QA and security run in parallel because they all depend on build, not on each other.
 
 ```
-/think → /nano → build ─┬─ /review   (Agent A) ─┐
-                              ├─ /qa       (Agent B)  ├─ /ship
-                              └─ /security (Agent C) ─┘
+/nano-think → /nano → build ─┬─ /nano-review (Agent A) ─┐
+                             ├─ /security    (Agent B) ─┼─ /ship
+                             └─ /qa          (Agent C) ─┘
 ```
 
 No daemon. No message queue. Just `mkdir` for atomic locking, JSON for state, symlinks for artifact handoff.
@@ -374,7 +376,7 @@ Pass a business objective when starting a sprint:
 session.sh init development --goal "Pass SOC2 audit by July"
 ```
 
-The goal propagates through the resolver to every phase. `/think` uses it to frame scope decisions: "does this feature serve the goal, or is it a tangent?" `/review` uses it to prioritize findings. `/security` uses it to weight compliance-related checks. The goal is optional; sprints work fine without one.
+The goal propagates through the resolver to every phase. `/nano-think` uses it to frame scope decisions: "does this feature serve the goal, or is it a tangent?" `/nano-review` uses it to prioritize findings. `/security` uses it to weight compliance-related checks. The goal is optional; sprints work fine without one.
 
 ### Budget and circuit breaker
 
@@ -438,15 +440,15 @@ All rules live in [`guard/rules.json`](guard/rules.json). Each rule has an ID, r
 
 ### What enforces on which agent
 
-Honest scope. Nanostack ships skill files that work the same in every supported agent, but the **enforcement layer** (hooks that block commands before they run) depends on what each agent supports today. The capability that ships for each host lives in [`adapters/`](adapters/) as a small JSON file; setup, doctor, and this table all read from those files. Levels follow the L0-L4 vocabulary documented in [`reference/host-adapter-schema.md`](reference/host-adapter-schema.md).
+Honest scope. Nanostack shares one skill catalog across agents. Invocation syntax and the **enforcement layer** (hooks that block commands before they run) depend on the host. The capability that ships for each host lives in [`adapters/`](adapters/) as a small JSON file; setup, doctor, and this table all read from those files. Levels follow the L0-L4 vocabulary documented in [`reference/host-adapter-schema.md`](reference/host-adapter-schema.md).
 
 | Agent | Bash guard | Write/Edit guard | Phase gate | What this means |
 |---|---|---|---|---|
 | Claude Code | enforced (L3) | enforced (L3) | enforced (L3) | Block rules and the Write/Edit denylist run before every tool call. The user does not have to read the rules; the hook does. CI continuously verifies the hook still blocks. |
-| Cursor | guided (L0) | guided (L0) | guided (L0) | Skills are exposed as rules text. The agent reads the rules and is expected to follow them. No pre-tool-use hook on Cursor today. |
-| OpenAI Codex | guided (L0) | guided (L0) | guided (L0) | Skill folder under `~/.codex/skills/`; no hook integration today. |
+| Cursor | guided (L0) | guided (L0) | guided (L0) | Shared skill directory. Installation checked, editor discovery untested. |
+| OpenAI Codex | guided (L0) | guided (L0) | guided (L0) | Skill folder under `~/.agents/skills/`; no hook integration today. |
 | OpenCode | guided (L0) | guided (L0) | guided (L0) | Native skill folder; no hook integration today. |
-| Gemini CLI | guided (L0) | guided (L0) | guided (L0) | Installed as a Gemini extension; no hook integration today. |
+| Gemini CLI | guided (L0) | guided (L0) | guided (L0) | Shared skill directory or an optional Gemini extension; no blocking hooks. |
 
 When hooks are not available, the protection downgrades from "blocked at the system call" to "agent should know better." Run `/nano-doctor` after install on any agent to see the actual state, including any drift between what the adapter declares and what your install really wires. If you want hard enforcement, use Claude Code; if you accept agent-level discipline, the rest still ship the same workflow.
 
@@ -460,21 +462,18 @@ This gap is the single biggest known caveat in the framework. The roadmap is to 
 npx create-nanostack
 ```
 
-Detects your agents, installs all skills, runs setup. Verified adapters today: Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI.
+If your CLI shows help instead of starting setup, use the [Git instructions](#install-from-git) below. Verified adapters today: Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI.
 
-Update from your agent:
+The examples use Claude Code's slash syntax. In Codex, select a skill from the picker. In other clients, ask for it by name or use the client's skill menu. Plugins may add a namespace such as `nanostack:nano-think`.
 
-```
-/nano-update
-```
+### Install from Git
 
-### Alternative: git clone (advanced)
-
-Full control including skill rename, analytics, sprint journal and project setup.
+Run these commands in a directory where you keep your tools:
 
 ```bash
-git clone https://github.com/garagon/nanostack.git <path>
-cd <path> && ./setup --host auto
+git clone https://github.com/garagon/nanostack.git
+cd nanostack
+./setup --host auto
 ```
 
 Targets: `claude`, `codex`, `cursor`, `opencode`, `gemini`, `auto`.
@@ -485,13 +484,18 @@ Targets: `claude`, `codex`, `cursor`, `opencode`, `gemini`, `auto`.
 gemini extensions install https://github.com/garagon/nanostack --consent
 ```
 
+### Updating an existing install
+
+After updating the Nanostack checkout, run `./setup --host claude` there for Claude Code, or select the host you installed. Use `./setup --host auto` for multiple detected clients. For a project-only install, run the updated checkout's `setup --local` from that project. Restart the session and check `./setup --list`.
+
+Setup replaces the old short names only when they are links to this checkout. It leaves other commands, directories and saved phase data alone. If you see duplicates, check for an older plugin, a copied skill or a Cursor rule before removing anything. Use only one installation method per client.
+
 ### Rename skills
 
 If you have other skill sets installed (gstack, superpowers, etc.) and names collide, rename the ones that conflict. Requires git clone install.
 
 ```bash
-cd ~/.claude/skills/nanostack
-./setup --rename "review=my-review,security=my-security"
+./setup --host claude --rename "nano-review=my-review,security=my-security"
 ```
 
 Renames persist between updates. Other useful commands:
@@ -503,13 +507,13 @@ Renames persist between updates. Other useful commands:
 
 ### Project setup
 
-Run once in each project to configure permissions and .gitignore. Requires git clone install.
+Optional for Claude Code. Run from the project only if you want Nanostack's hooks and permission rules. The example assumes a checkout under `~/.claude/skills/nanostack`.
 
 ```bash
 ~/.claude/skills/nanostack/bin/init-project.sh
 ```
 
-This creates `.claude/settings.json` with permissions so Claude Code doesn't interrupt the workflow asking for approval on every file create or bash command. Also adds `.nanostack/` to `.gitignore`.
+This can modify `.claude/settings.json` and `.gitignore`. Inspect those changes before using the project. Run `/nano-doctor` to check the active configuration.
 
 ### Windows
 
@@ -552,9 +556,9 @@ Most AI coding tools are stateless. Every session starts from zero. Nanostack bu
 Every skill persists its output to `.nanostack/` after every run. You don't add flags. It just happens.
 
 ```
-/think     →  .nanostack/think/20260325-140000.json
+/nano-think     →  .nanostack/think/20260325-140000.json
 /nano →  .nanostack/plan/20260325-143000.json
-/review    →  .nanostack/review/20260325-150000.json
+/nano-review    →  .nanostack/review/20260325-150000.json
 /qa        →  .nanostack/qa/20260325-151500.json
 /security  →  .nanostack/security/20260325-152000.json
 /ship      →  .nanostack/ship/20260325-160000.json
@@ -581,22 +585,22 @@ Full schema in [`reference/artifact-schema.md`](reference/artifact-schema.md). T
 
 ### Skills read each other
 
-Every skill starts with one call to `bin/resolve.sh`, a centralized context resolver. It loads upstream artifacts, past solutions, conflict precedents, diarizations and project config in one JSON blob. Each phase has its own routing table: `/review` gets the plan artifact and solutions matched by file overlap with the current diff. `/security` gets the plan, review artifact (up to 30 days back) and conflict precedents. `/compound` gets all six phase artifacts.
+Every skill starts with one call to `bin/resolve.sh`, a centralized context resolver. It loads upstream artifacts, past solutions, conflict precedents, diarizations and project config in one JSON blob. Each phase has its own routing table: `/nano-review` gets the plan artifact and solutions matched by file overlap with the current diff. `/security` gets the plan, review artifact (up to 30 days back) and conflict precedents. `/compound` gets all six phase artifacts.
 
 The resolver also exposes trust state to the caller. `upstream_status` per phase reports `verified`, `integrity_missing`, `integrity_mismatch`, or `missing`, so a release gate can tell a tampered artifact apart from a never-saved one. Custom skills can declare a `phase_context` block in `.nanostack/config.json` to ask the resolver for `trust: strict` (rejects integrity-missing upstreams), a per-phase `max_age_days`, required vs optional upstreams, and tagged solution / diarization lookup. The applied context comes back in `routing` so consumers see what the resolver did, not just what they asked for.
 
-`/review` checks scope drift: did you touch files outside the plan? Did you skip files that were in it?
+`/nano-review` checks scope drift: did you touch files outside the plan? Did you skip files that were in it?
 
 ```
 /nano     →  saves planned_files list
-/review   →  resolver loads plan, compares against git diff, reports:
+/nano-review   →  resolver loads plan, compares against git diff, reports:
               "drift_detected: src/unplanned.ts out of scope, tests/auth.test.ts missing"
 ```
 
-`/security` detects conflicts with `/review`. `/review` says "add detail to error messages." `/security` says "don't expose internals." The resolution gets matched against [10 built-in precedents](reference/conflict-precedents.md) and recorded.
+`/security` detects conflicts with `/nano-review`. `/nano-review` says "add detail to error messages." `/security` says "don't expose internals." The resolution gets matched against [10 built-in precedents](reference/conflict-precedents.md) and recorded.
 
 ```
-/review   →  saves "REV-003: error messages too vague"
+/nano-review   →  saves "REV-003: error messages too vague"
 /security →  resolver loads review, detects conflict, resolves:
               "structured errors: code + generic msg to user, details to logs"
 ```
@@ -613,7 +617,7 @@ When you run `/ship` and the PR lands, it automatically generates a sprint journ
        →  writes .nanostack/know-how/journal/2026-03-25-myproject.md
 ```
 
-The journal reads every phase artifact from the sprint and writes one file with the full decision trail: what `/think` reframed, what `/nano` scoped, what `/review` found, how conflicts were resolved, what `/security` graded.
+The journal reads every phase artifact from the sprint and writes one file with the full decision trail: what `/nano-think` reframed, what `/nano` scoped, what `/nano-review` found, how conflicts were resolved, what `/security` graded.
 
 ### Visual artifacts
 
@@ -634,7 +638,7 @@ Output lands under `.nanostack/visual/` next to the JSON it came from. Every ren
 
 The renderer is offline-only: every page ships its own CSS, the Content-Security-Policy header blocks external network, no fonts or scripts are loaded from a CDN. A `--strict` flag fails the render when any source artifact's SHA-256 integrity hash does not match (`integrity_mismatch`) or is missing (`integrity_missing`).
 
-`--interactive` adds copy-only buttons to `/plan` and `/review` views: copy as prompt, copy as Markdown, copy as JSON patch. The buttons use the local clipboard API only. No filesystem writes, no network calls, no form submission.
+`--interactive` adds copy-only buttons to the `plan` and `review` views: copy as prompt, copy as Markdown, copy as JSON patch. The buttons use the local clipboard API only. No filesystem writes, no network calls, no form submission.
 
 Visual artifacts are an optional inspection layer. Nothing depends on them: removing `.nanostack/visual/` does not change skill behavior or sprint state. The contract lives in `reference/visual-artifact-contract.md`.
 
@@ -650,7 +654,7 @@ After shipping, run `/compound` to document what you learned:
            →  writes to .nanostack/know-how/solutions/decision/
 ```
 
-Next sprint, `/nano` automatically searches past solutions before planning. `/review` checks if current code follows documented resolutions. Solutions that reference files no longer on disk are ranked lower automatically.
+Next sprint, `/nano` automatically searches past solutions before planning. `/nano-review` checks if current code follows documented resolutions. Solutions that reference files no longer on disk are ranked lower automatically.
 
 Solutions evolve over time. Each time `/compound` confirms a solution was applied, it increments `applied_count`, marks it `validated`, adjusts `confidence` (1-10 scale: +2 if it worked perfectly, -2 if it failed), and rewrites the compiled truth (Problem, Solution, Prevention) to reflect the current best understanding. The History section is append-only evidence of how that understanding evolved. Solutions are ranked by confidence, validation status, severity, and recency, so high-confidence proven solutions surface first.
 
@@ -684,7 +688,7 @@ bin/graduate.sh --status     # show budget: how many rules per skill
 bin/graduate.sh --prune      # detect stale rules (referenced files gone)
 ```
 
-Bug solutions graduate into `/review` (adversarial pass checklist). Pattern and decision solutions graduate into `/nano` (planning constraints). Security-tagged solutions graduate into `/security` (audit checklist). Each skill has a cap: review 10 rules, plan 8, security 8.
+Bug solutions graduate into `/nano-review` (adversarial pass checklist). Pattern and decision solutions graduate into `/nano` (planning constraints). Security-tagged solutions graduate into `/security` (audit checklist). Each skill has a cap: review 10 rules, plan 8, security 8.
 
 A graduated rule is a one-line check the skill applies every sprint without searching for solutions at runtime. The original solution is marked `graduated: true` but not deleted, so it retains the full history. If a graduated rule goes stale (source files deleted), `--prune` detects it.
 
@@ -721,7 +725,7 @@ bin/token-report.sh --all      # all projects with cost breakdown
 bin/pattern-report.sh          # recurring issues, risk accuracy, phase bottlenecks
 bin/graduate.sh --status       # graduation budget: rules per skill vs caps
 bin/doctor.sh                  # know-how health: stale, unused, unvalidated solutions
-bin/sprint-metrics.sh          # git stats + cycle time per phase (used by /think --retro and /nano)
+bin/sprint-metrics.sh          # git stats + cycle time per phase (used by /nano-think --retro and /nano)
 bin/about.sh                   # generate .nanostack/ABOUT.md (compact self-description for any agent)
 bin/capture-learning.sh "..."  # append a learning to the knowledge base
 ```
@@ -771,7 +775,7 @@ The framework guarantees that one skill inherits, all proven by `ci/e2e-custom-s
 - `sprint-journal.sh` emits a `## /license-audit` section with the skill's status, headline, and artifact path.
 - `analytics.sh --json` adds the skill to `sprints.custom.license-audit` and counts it in `sprints.total`.
 - `discard-sprint.sh --dry-run` lists the skill's artifacts alongside the core ones.
-- `conductor/bin/sprint.sh start --phases <json>` accepts a graph that includes the custom phase; `conductor/bin/sprint.sh batch` reads its `concurrency:` from `SKILL.md`.
+- `conductor/bin/sprint.sh start --phases <json>` accepts a graph that includes the custom phase; `conductor/bin/sprint.sh batch` reads `metadata.nanostack-concurrency` from `SKILL.md`.
 
 ### Workflow stack
 
@@ -785,7 +789,7 @@ examples/custom-stack-template/compliance-release/
 
 The stack's [README](examples/custom-stack-template/compliance-release/README.md) walks through the install. The directory contract for any new stack is in [`reference/custom-stack-examples-technical-spec.md`](reference/custom-stack-examples-technical-spec.md); the framework contract those skills inherit is in [`reference/custom-stack-contract.md`](reference/custom-stack-contract.md).
 
-A marketing team builds `/audience` and `/campaign`. A data team builds `/explore` and `/model`. A design team builds `/wireframe` and `/usability`. A compliance team builds `/license-audit`, `/privacy-check`, and `/release-readiness`. All compose with Nanostack's `/think` for ideation, `/review` for quality, and `/ship` for delivery.
+A marketing team builds `/audience` and `/campaign`. A data team builds `/explore` and `/model`. A design team builds `/wireframe` and `/usability`. A compliance team builds `/license-audit`, `/privacy-check`, and `/release-readiness`. All compose with Nanostack's `/nano-think` for ideation, `/nano-review` for quality, and `/ship` for delivery.
 
 Full walkthrough: [`EXTENDING.md`](EXTENDING.md).
 
@@ -797,7 +801,7 @@ By default, sprint artifacts, plans, journals, and know-how are written locally 
 
 Nanostack itself stores sprint state, artifacts, and know-how locally. It does not send your code, prompts, project names, or file paths to a Nanostack server. Your AI agent provider may still process the context you give it. Use your agent provider's privacy settings and your own data policies for sensitive work.
 
-`/think` supports `local_only`, `private`, and `public` search modes, so sensitive ideas do not require public web search.
+`/nano-think` supports `local_only`, `private`, and `public` search modes, so sensitive ideas do not require public web search.
 
 Telemetry is opt-in and limited to aggregate usage events. It is not required for the workflow. If you opt in, events go to the Cloudflare Worker documented in [`TELEMETRY.md`](TELEMETRY.md); the Worker source, schema, privacy invariants, and adversarial smoke tests all live in this repo.
 
@@ -830,29 +834,16 @@ Find it: `lsof -ti:3000`. Kill it: `kill $(lsof -ti:3000)`.
 Dependencies not finished. Run `conductor/bin/sprint.sh status` to check.
 
 **Phase gate blocked my git commit.**
-Complete `/review`, `/security`, `/qa` for the active sprint, or bypass with `NANOSTACK_SKIP_GATE=1 git commit ...` for non-sprint commits.
+Complete `/nano-review`, `/security`, `/qa` for the active sprint, or bypass with `NANOSTACK_SKIP_GATE=1 git commit ...` for non-sprint commits.
 
 **Skills seem outdated.**
 Run `/nano-update` from Claude Code, or `~/.claude/skills/nanostack/bin/upgrade.sh` from the terminal.
 
 ## Uninstall
 
-```bash
-# Claude Code
-cd ~/.claude/skills && rm -f think nano review qa security ship guard conductor compound && rm -rf nanostack
+Run `./setup --list` from the checkout and inspect the links in `~/.claude/skills/` (Claude Code), `.claude/skills/` (project-only), or `~/.agents/skills/` (shared clients). Remove only links that point to this installation, including `nano-update.md` in the corresponding Claude commands directory. Removing shared links affects all clients using them.
 
-# Codex
-rm -rf ~/.agents/skills/nanostack*
-
-# Cursor
-rm -f .cursor/rules/nanostack.md
-
-# OpenCode
-rm -rf ~/.agents/skills/nanostack
-
-# Gemini CLI
-gemini extensions remove nanostack
-```
+For plugins or extensions, use the host's uninstall command. Review any project hooks in `.claude/settings.json` before deleting the checkout. Keep `.nanostack/` if you want your saved work.
 
 ## Contributing
 

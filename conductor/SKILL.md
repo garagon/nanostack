@@ -1,13 +1,15 @@
 ---
 name: conductor
-description: Orchestrate parallel agent sessions through a sprint. Coordinates task claiming, dependency resolution, and artifact handoff between independent agents. Triggers on /conductor, /sprint, /parallel.
-concurrency: exclusive
-depends_on: []
-summary: "Multi-agent sprint orchestrator. Atomic file ops for phase claiming and dependency resolution."
-estimated_tokens: 500
+description: "Coordinate separate sessions or a custom phase graph. Use for work claims and handoffs, not a single feature request."
+metadata:
+  nanostack-concurrency: exclusive
+  nanostack-depends-on: ""
+  nanostack-estimated-tokens: "500"
 ---
 
 # /conductor — Multi-Agent Sprint Orchestrator
+
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
 Coordinate multiple agent sessions working on the same project. Each agent claims a task, executes it, produces an artifact, and the next agent picks up where it left off.
 
@@ -18,7 +20,7 @@ Coordinate multiple agent sessions working on the same project. Each agent claim
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" conductor
 unset _P
 ```
@@ -68,7 +70,7 @@ Note: `review`, `security`, and `qa` can run **in parallel** — they all depend
 ### Start a sprint
 
 ```bash
-conductor/bin/sprint.sh start [--phases "think,plan,build,review,security,qa,ship"]
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh start [--phases "think,plan,build,review,security,qa,ship"]
 ```
 
 Creates `.nanostack/conductor/<sprint_id>/` with the phase graph. Default is the full workflow.
@@ -76,7 +78,7 @@ Creates `.nanostack/conductor/<sprint_id>/` with the phase graph. Default is the
 ### Claim a phase
 
 ```bash
-conductor/bin/sprint.sh claim <phase> [--agent <name>]
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh claim <phase> [--agent <name>]
 ```
 
 Atomic claim using `mkdir` (POSIX atomic on same filesystem). Fails if:
@@ -87,7 +89,7 @@ Atomic claim using `mkdir` (POSIX atomic on same filesystem). Fails if:
 ### Complete a phase
 
 ```bash
-conductor/bin/sprint.sh complete <phase> [--artifact <path>]
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh complete <phase> [--artifact <path>]
 ```
 
 Marks phase done. Links the artifact if provided. Unlocks downstream phases.
@@ -95,7 +97,7 @@ Marks phase done. Links the artifact if provided. Unlocks downstream phases.
 ### Check status
 
 ```bash
-conductor/bin/sprint.sh status
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh status
 ```
 
 Outputs the current sprint state — which phases are pending, claimed, done, and by whom.
@@ -103,7 +105,7 @@ Outputs the current sprint state — which phases are pending, claimed, done, an
 ### Abort
 
 ```bash
-conductor/bin/sprint.sh abort [phase]
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh abort [phase]
 ```
 
 Release a claim without completing. Use when an agent encounters a blocker.
@@ -111,7 +113,7 @@ Release a claim without completing. Use when an agent encounters a blocker.
 ### Next
 
 ```bash
-conductor/bin/sprint.sh next
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh next
 ```
 
 Print the first phase that is not done, has all dependencies met, and is not currently locked. Empty output means nothing is claimable right now (sprint complete, or all available phases are held by other agents). Use this so an agent that just joined the sprint does not have to parse `status` to know what to claim.
@@ -119,7 +121,7 @@ Print the first phase that is not done, has all dependencies met, and is not cur
 ### Unstuck
 
 ```bash
-conductor/bin/sprint.sh unstuck <phase> [--force]
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh unstuck <phase> [--force]
 ```
 
 Force-release a lock when its owner PID is dead, without waiting the 1-hour grace period that `claim` uses for auto-recovery. Refuses if the PID is alive (you should let the owner finish or call `abort` yourself); pass `--force` to release a lock with a live PID. Use this when an agent crashed without releasing its lock and you need to keep moving.
@@ -127,7 +129,7 @@ Force-release a lock when its owner PID is dead, without waiting the 1-hour grac
 ### Batch (auto-parallelize)
 
 ```bash
-conductor/bin/sprint.sh batch
+"$NANOSTACK_ROOT"/conductor/bin/sprint.sh batch
 ```
 
 Reads `concurrency` metadata from each skill's SKILL.md frontmatter and outputs execution batches. Consecutive `read` phases with met dependencies are grouped into parallel batches. `write` phases run one at a time. `exclusive` phases run alone.
@@ -194,7 +196,7 @@ One agent, one sprint. Same as today — the conductor just adds visibility:
 
 ```
 You:  /conductor start
-You:  /think → /nano → build → /review → /security → /qa → /ship
+You:  /nano-think → /nano → build → /nano-review → /security → /qa → /ship
       [each phase auto-claims and auto-completes]
 ```
 
@@ -204,8 +206,8 @@ One build, then fan out review + qa + security in parallel:
 
 ```
 Terminal 1:  /conductor start
-Terminal 1:  /think → /nano → build
-Terminal 1:  /review
+Terminal 1:  /nano-think → /nano → build
+Terminal 1:  /nano-review
 
 Terminal 2:  /qa              # claims qa (build.done exists)
 
@@ -219,9 +221,9 @@ Terminal 1:  /ship            # waits until review + qa + security all done
 Multiple developers, each running their own agent:
 
 ```
-Dev A (claude):   /think → /nano
+Dev A (claude):   /nano-think → /nano
 Dev B (codex):    build (claims after plan.done)
-Dev A (claude):   /review (claims after build.done)
+Dev A (claude):   /nano-review (claims after build.done)
 Dev C (opencode):     /security (claims after build.done, parallel with review)
 Dev A (claude):   /ship (claims after review.done + security.done)
 ```
@@ -258,7 +260,7 @@ Every phase transition follows this protocol. The agent executes these steps at 
 Before returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" conductor success
 unset _F
 ```

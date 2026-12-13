@@ -199,7 +199,7 @@ jobs:
               run_mode:"normal", project_mode:"local",
               capabilities:{bash_guard:"instructions_only", write_guard:"instructions_only", phase_gate:"instructions_only"},
               configuration:{config_json:"created", stack_json:"created", project_settings:"not_applicable", gitignore:"not_applicable"},
-              recommended_first_run:{kind:"sandbox", command:"/think x", path:"examples/starter-todo", reason:"safe first run"}
+              recommended_first_run:{kind:"sandbox", command:"/nano-think x", path:"examples/starter-todo", reason:"safe first run"}
             },
             context_checkpoint:{summary:"setup ok"}
           }')
@@ -404,6 +404,8 @@ jobs:
                      ! -path './Nanostack/*' \
                      ! -path './fetched-skills/*' 2>/dev/null)
           exit $missing
+      - name: Portable catalog and upgrade behavior
+        run: ci/check-skill-catalog.sh
 
   copy-style:
     name: No em-dashes in public copy
@@ -827,7 +829,7 @@ jobs:
             echo "FAIL: think/SKILL.md must not 'cat \$PRESET_FILE' (regression: floods first screen with rules)"
             fail=1
           fi
-          if grep -nE 'cat[[:space:]]+"\$HOME/\.claude/skills/nanostack/think/presets/default\.md"' think/SKILL.md; then
+          if grep -nE 'cat[[:space:]]+.*think/presets/default\.md' think/SKILL.md; then
             echo "FAIL: think/SKILL.md must not cat default.md either"
             fail=1
           fi
@@ -949,7 +951,7 @@ jobs:
           set -e
           fail=0
           if grep -nE 'save-artifact\.sh[[:space:]]+--from-session[[:space:]]+think' think/SKILL.md; then
-            echo "FAIL: /think must save structured JSON, not the --from-session prose form"
+            echo "FAIL: /nano-think must save structured JSON, not the --from-session prose form"
             fail=1
           fi
           # Must have the structured-save block: jq -n with the named
@@ -968,7 +970,7 @@ jobs:
           fi
           exit $fail
 
-      - name: artifact-schema.md declares the extended /think shape
+      - name: artifact-schema.md declares the extended /nano-think shape
         if: ${{ !cancelled() }}
         run: |
           set -e
@@ -978,7 +980,7 @@ jobs:
           # adding their own ad-hoc convention.
           for field in out_of_scope manual_delivery_test search_summary context_checkpoint; do
             if ! grep -q "$field" reference/artifact-schema.md; then
-              echo "FAIL: reference/artifact-schema.md missing field '$field' in /think schema"
+              echo "FAIL: reference/artifact-schema.md missing field '$field' in /nano-think schema"
               fail=1
             fi
           done
@@ -1014,15 +1016,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           set -e
-          if ! grep -nF '/review, /security, /qa, /ship' think/SKILL.md; then
-            echo "FAIL: think/SKILL.md autopilot announcement does not use canonical /review, /security, /qa, /ship order"
+          if ! grep -nF '/nano-review, /security, /qa, /ship' think/SKILL.md; then
+            echo "FAIL: think/SKILL.md autopilot announcement does not use canonical /nano-review, /security, /qa, /ship order"
             exit 1
           fi
-          if grep -nF '/review, /qa, /security, /ship' think/SKILL.md; then
-            echo "FAIL: think/SKILL.md still emits the wrong /review, /qa, /security, /ship order"
+          if grep -nF '/nano-review, /qa, /security, /ship' think/SKILL.md; then
+            echo "FAIL: think/SKILL.md still emits the wrong /nano-review, /qa, /security, /ship order"
             exit 1
           fi
-      - name: New-user sprint guide lists /review then /security then /qa then /ship
+      - name: New-user sprint guide lists /nano-review then /security then /qa then /ship
         if: ${{ !cancelled() }}
         run: |
           set -e
@@ -1038,7 +1040,7 @@ jobs:
             echo "FAIL: could not locate the new-user sprint guide block in think/SKILL.md"
             exit 1
           fi
-          review_line=$(echo "$guide" | grep -nF '/review' | head -1 | cut -d: -f1)
+          review_line=$(echo "$guide" | grep -nF '/nano-review' | head -1 | cut -d: -f1)
           security_line=$(echo "$guide" | grep -nF '/security' | head -1 | cut -d: -f1)
           qa_line=$(echo "$guide" | grep -nF '/qa' | head -1 | cut -d: -f1)
           ship_line=$(echo "$guide" | grep -nF '/ship' | head -1 | cut -d: -f1)
@@ -1055,7 +1057,7 @@ jobs:
              [ "$qa_line" -lt "$ship_line" ]; then
             exit 0
           fi
-          echo "FAIL: sprint guide order is not /review -> /security -> /qa -> /ship"
+          echo "FAIL: sprint guide order is not /nano-review -> /security -> /qa -> /ship"
           echo "lines: review=$review_line security=$security_line qa=$qa_line ship=$ship_line"
           echo "$guide"
           exit 1
@@ -1671,7 +1673,7 @@ jobs:
   feature-autopilot-contract:
     name: /feature autopilot wiring
     runs-on: ubuntu-latest
-    # /feature must always be autopilot. The session must record both
+    # /nano-feature must always be autopilot. The session must record both
     # --autopilot and --plan-approval auto so plan/review/security/qa
     # can read plan_approval directly without inferring from autopilot.
     steps:
@@ -1684,8 +1686,8 @@ jobs:
             echo "FAIL: feature/SKILL.md must call 'session.sh init feature --autopilot --plan-approval auto'"
             fail=1
           fi
-          if grep -qE "/feature[[:space:]]+--manual" feature/SKILL.md; then
-            echo "FAIL: feature/SKILL.md mentions --manual; /feature is always autopilot per v1 spec"
+          if grep -qE "/(nano-)?feature[[:space:]]+--manual" feature/SKILL.md; then
+            echo "FAIL: feature/SKILL.md mentions --manual; /nano-feature is always autopilot per v1 spec"
             fail=1
           fi
           exit $fail
@@ -2069,7 +2071,7 @@ jobs:
   trusted-evidence:
     name: Gates and context loaders use verified artifacts
     runs-on: ubuntu-latest
-    # The /feature commit gate, restore-context, and conductor complete all
+    # The /nano-feature commit gate, restore-context, and conductor complete all
     # consume phase artifacts. This job confirms a tampered artifact is treated
     # as missing by the gate, skipped by the context loader, and that conductor
     # only links a real in-scope JSON file, while intact evidence keeps working.
@@ -2344,7 +2346,7 @@ jobs:
         run: |
           set -e
           if grep -nE '\./examples/custom-skill-template/' \
-            examples/custom-skill-template/audit-licenses/SKILL.md; then
+            examples/custom-skill-template/audit-licenses/SKILL.md.in; then
             echo "FAIL: SKILL.md still references ./examples/custom-skill-template/"
             echo "      Use a post-copy path like \$HOME/.claude/skills/audit-licenses/bin/audit.sh"
             exit 1
@@ -2353,7 +2355,7 @@ jobs:
         run: |
           set -e
           if ! grep -qE 'custom_phases.*audit-licenses' \
-            examples/custom-skill-template/audit-licenses/SKILL.md; then
+            examples/custom-skill-template/audit-licenses/SKILL.md.in; then
             echo "FAIL: SKILL.md does not show the .custom_phases registration step"
             echo "      Without registration, save-artifact.sh exits 1 the first time the agent runs the skill."
             exit 1
@@ -2361,7 +2363,7 @@ jobs:
       - name: SKILL.md uses host-agnostic NANOSTACK_ROOT and SKILL_DIR env vars
         run: |
           set -e
-          f=examples/custom-skill-template/audit-licenses/SKILL.md
+          f=examples/custom-skill-template/audit-licenses/SKILL.md.in
           # Both vars must be defined (with the ${VAR:-default} pattern).
           if ! grep -qE 'NANOSTACK_ROOT=.*HOME' "$f"; then
             echo "FAIL: SKILL.md does not define NANOSTACK_ROOT with a default"
@@ -2410,7 +2412,7 @@ jobs:
             in_block && /^[[:space:]]*SKILL_DIR=.*HOME/ { defines_skill=1 }
             in_block && /\/bin\/(resolve|save-artifact|find-artifact|audit)\.sh/ { has_inv=1 }
             END { exit fail }
-          ' examples/custom-skill-template/audit-licenses/SKILL.md
+          ' examples/custom-skill-template/audit-licenses/SKILL.md.in
       - name: Step 0 documents fresh-shell behavior
         run: |
           set -e
@@ -2418,7 +2420,7 @@ jobs:
           # rule looks redundant, the next person needs to know it
           # exists for a reason.
           if ! grep -qiE 'fresh (bash )?process|fresh shell' \
-            examples/custom-skill-template/audit-licenses/SKILL.md; then
+            examples/custom-skill-template/audit-licenses/SKILL.md.in; then
             echo "FAIL: SKILL.md does not explain why each snippet redefines the env vars"
             echo "      Add a sentence about fresh-shell tool execution near step 0."
             exit 1
@@ -2450,8 +2452,7 @@ jobs:
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
           cp -R examples/custom-skill-template/audit-licenses "$tmp/audit-licenses"
-          # Drop the SKILL.md path that mentions the repo so the test
-          # really exercises an island copy.
+          mv "$tmp/audit-licenses/SKILL.md.in" "$tmp/audit-licenses/SKILL.md"
           if grep -qE '\./examples/custom-skill-template/' "$tmp/audit-licenses/SKILL.md"; then
             echo "FAIL: copied SKILL.md retains repo-relative example path"
             exit 1
@@ -3168,9 +3169,9 @@ jobs:
           set -e
           fail=0
           # The canonical order is documented as
-          # /think -> /nano -> build -> /review -> /security -> /qa -> /ship.
+          # /nano-think -> /nano -> build -> /nano-review -> /security -> /qa -> /ship.
           # Spot-check that bin/about.sh keeps the same arrows shape.
-          if ! grep -qE '/think.*/nano.*build.*/review.*/security.*/qa.*/ship' bin/about.sh; then
+          if ! grep -qE '/nano-think.*/nano.*build.*/nano-review.*/security.*/qa.*/ship' bin/about.sh; then
             echo "FAIL: bin/about.sh sprint order does not match the canonical default."
             fail=1
           fi

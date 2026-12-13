@@ -1,6 +1,6 @@
 # Think Brief Template
 
-Used by `/think` Phase 6.5 to write a shareable markdown brief to `.nanostack/know-how/briefs/YYYY-MM-DD-<slug>.md` (slug derived from the value proposition).
+Used by `/nano-think` Phase 6.5 to write a shareable markdown brief to `.nanostack/know-how/briefs/YYYY-MM-DD-<slug>.md` (slug derived from the value proposition).
 
 This is a human-readable document the user can share with a team, paste into a doc, or open in Obsidian. It is **not** the JSON artifact (that is saved separately by `save-artifact.sh`).
 
@@ -47,4 +47,4 @@ This is a human-readable document the user can share with a team, paste into a d
 
 ## Retro briefs
 
-For `/think --retro`, write to `.nanostack/know-how/briefs/YYYY-MM-DD-retro.md` with the retro output (Sprint, Shipped, Right problem?, Surprises, Recurring patterns, Recommendation). Same directory, different filename pattern.
+For `/nano-think --retro`, write to `.nanostack/know-how/briefs/YYYY-MM-DD-retro.md` with the retro output (Sprint, Shipped, Right problem?, Surprises, Recurring patterns, Recommendation). Same directory, different filename pattern.

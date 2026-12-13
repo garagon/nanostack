@@ -138,15 +138,14 @@ flow_install_isolated() {
   # setup --host claude
   ( export HOME="$home"; cd "$home/.claude/skills/nanostack" && ./setup --host claude >/dev/null 2>&1 )
   assert_true "claude: nanostack symlink resolves" test -d "$home/.claude/skills/nanostack"
-  assert_true "claude: think skill linked"          test -L "$home/.claude/skills/think"
+  assert_true "claude: nano-think skill linked"          test -L "$home/.claude/skills/nano-think"
   assert_true "claude: nano skill linked"           test -L "$home/.claude/skills/nano"
   assert_true "claude: ship skill linked"           test -L "$home/.claude/skills/ship"
 
-  # setup --host codex creates a separate skills folder.
+  # Codex reads the same public names as the other portable hosts.
   ( export HOME="$home"; cd "$home/.claude/skills/nanostack" && ./setup --host codex >/dev/null 2>&1 )
-  assert_true "codex: skills root created"      test -d "$home/.codex/skills"
-  assert_true "codex: per-skill symlinks created" \
-    bash -c "ls '$home/.codex/skills/' 2>/dev/null | grep -q '^nanostack-'"
+  assert_true "codex: skills root created" test -d "$home/.agents/skills"
+  assert_true "codex: per-skill symlinks created" test -L "$home/.agents/skills/nano-doctor"
 
   # No project registry should be created without explicit opt-in.
   assert_false "no projects registry without opt-in" \
@@ -635,6 +634,7 @@ flow_custom_skill_template_copy() {
   git init -q
 
   cp -R "$REPO/examples/custom-skill-template/audit-licenses" "$skills_root/audit-licenses"
+  mv "$skills_root/audit-licenses/SKILL.md.in" "$skills_root/audit-licenses/SKILL.md"
 
   assert_true "copied SKILL.md does not embed the repo example path" \
     bash -c "! grep -qE '\\./examples/custom-skill-template/' '$skills_root/audit-licenses/SKILL.md'"

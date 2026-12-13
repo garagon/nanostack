@@ -5,7 +5,7 @@
 `bin/save-artifact.sh` has two modes:
 
 - **Structured (normal path)**: `save-artifact.sh <phase> '<json>'`. The JSON is validated against the per-phase contract in `bin/lib/artifact-schemas.sh` before write. Core SKILL.md files (`plan`, `review`, `qa`, `security`, `ship`) document only this form. See "Required fields per phase" below for the contract each phase must satisfy.
-- **Legacy `--from-session` (manual recovery)**: `NANOSTACK_ALLOW_LEGACY_ARTIFACT=1 save-artifact.sh --from-session <phase> '<prose summary>'`. Builds a minimal JSON from git state plus the prose summary, marks it with `schema_legacy: true`, emits a deprecation warning to stderr, and writes without strict validation. Without the explicit opt-in it refuses to write. Use this only when an artifact must be reconstructed after the fact (for example, `/think` ran but did not save, and `/plan` needs the artifact to exist). Normal flows never call this form. The opt-in prevents accidental use; it is not an authorization boundary for callers able to set environment variables.
+- **Legacy `--from-session` (manual recovery)**: `NANOSTACK_ALLOW_LEGACY_ARTIFACT=1 save-artifact.sh --from-session <phase> '<prose summary>'`. Builds a minimal JSON from git state plus the prose summary, marks it with `schema_legacy: true`, emits a deprecation warning to stderr, and writes without strict validation. Without the explicit opt-in it refuses to write. Use this only when an artifact must be reconstructed after the fact (for example, `/nano-think` ran but did not save, and `/plan` needs the artifact to exist). Normal flows never call this form. The opt-in prevents accidental use; it is not an authorization boundary for callers able to set environment variables.
 
 Legacy artifacts saved before this contract are still readable by `bin/find-artifact.sh` and `bin/resolve.sh`; only the write path enforces the structured contract.
 
@@ -13,7 +13,7 @@ Legacy artifacts saved before this contract are still readable by `bin/find-arti
 
 | Phase | Required fields |
 |-------|-----------------|
-| `think` | `summary` (object). The `/think` autopilot brief gate enforces the rich set (`value_proposition`, `scope_mode`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`); the schema validator only checks summary shape. |
+| `think` | `summary` (object). The `/nano-think` autopilot brief gate enforces the rich set (`value_proposition`, `scope_mode`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`); the schema validator only checks summary shape. |
 | `plan` | `summary` (object) with `planned_files` (array) and `plan_approval`; `context_checkpoint` (object). |
 | `review` | `summary` (object); `scope_drift` (object with `status` string); `findings` (array); `context_checkpoint` (object). |
 | `qa` | `summary` (object); `findings` (array); `context_checkpoint` (object). |
@@ -102,7 +102,7 @@ Every artifact can include a `context_checkpoint` — a self-contained summary t
 
 ## Schema per phase
 
-### /think
+### /nano-think
 
 ```json
 {
@@ -144,8 +144,8 @@ Every artifact can include a `context_checkpoint` — a self-contained summary t
 ```
 
 **Required vs optional in `summary`:**
-- Required: `value_proposition`, `scope_mode`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`. The autopilot brief gate (`/think --autopilot`) refuses to advance to `/nano` when any of these are missing or empty.
-- Optional: `out_of_scope`, `manual_delivery_test`, `search_summary`. Skills downstream of `/think` consume them when present, fall back to safe defaults when absent.
+- Required: `value_proposition`, `scope_mode`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`. The autopilot brief gate (`/nano-think --autopilot`) refuses to advance to `/nano` when any of these are missing or empty.
+- Optional: `out_of_scope`, `manual_delivery_test`, `search_summary`. Skills downstream of `/nano-think` consume them when present, fall back to safe defaults when absent.
 - Optional collaborative fields: `alternatives_considered` (array of `{approach, tradeoff, chosen}` objects from the Phase 4.5 alternatives pass; the chosen approach has `chosen: true`) and `design_summary` (string, 2-4 sentences describing how the chosen approach works). The brief gate does NOT require these; a brief without alternatives is still a complete brief.
 - Optional Guided Archetypes v1: `archetype`, `archetype_confidence`, `archetype_source`, `archetype_reason`, `example_reference`. The brief gate does NOT require these. Skills that opt into archetype-aware behavior read them when present and fall back to canonical neutrality when absent. The full archetype contract lives in [`think/references/archetypes.md`](../think/references/archetypes.md).
 
@@ -175,7 +175,7 @@ Every artifact can include a `context_checkpoint` — a self-contained summary t
 }
 ```
 
-### /review
+### /nano-review
 
 ```json
 {
@@ -359,7 +359,7 @@ Report-only mode (no commit, no PR):
     },
     "recommended_first_run": {
       "kind": "sandbox|existing_project|repair|report_only",
-      "command": "/think \"add due dates to tasks\"",
+      "command": "/nano-think \"add due dates to tasks\"",
       "path": "examples/starter-todo",
       "reason": "Safe first run before touching a real product."
     }

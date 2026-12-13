@@ -3,6 +3,27 @@
   "_comment": "Source of truth for the CI harness subsystem. Harness Architecture vNext PR 3. ci/check-harness-manifest.sh validates this file against the real ci/ scripts and workflows; ci/run-harness.sh executes suites from it. kinds: unit | static-contract | runtime-e2e | visual-e2e | example-e2e. tiers: pr (workflow triggers on both pull_request and push) | opt-in (manual-only: workflow_dispatch or workflow_call, no automatic trigger) | local (developer-run, not wired to CI). expected_checks is a drift hint, not verified by the manifest check (which never runs heavy suites); delivery-matrix counts cells.",
   "suites": [
     {
+      "id": "check-skill-catalog",
+      "path": "ci/check-skill-catalog.sh",
+      "kind": "static-contract",
+      "tier": "pr",
+      "surface": [
+        "skills",
+        "setup",
+        "adapters"
+      ],
+      "deps": [
+        "bash",
+        "ruby",
+        "jq",
+        "git"
+      ],
+      "expected_checks": 30,
+      "timeout_minutes": 2,
+      "workflow": ".github/workflows/lint.yml",
+      "job": "skill-frontmatter"
+    },
+    {
       "id": "harness-selftest",
       "path": "ci/e2e-harness-selftest.sh",
       "kind": "unit",

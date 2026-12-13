@@ -471,6 +471,44 @@ nano_phase_skill_path() {
   return 1
 }
 
+# Read only our scalar metadata from a closed SKILL.md header. The portable
+# format uses strings under metadata. Older custom skills used top-level
+# fields, including inline and block lists of phase names for depends_on.
+nano_skill_field() {
+  local file="$1" key="$2"
+  [ -f "$file" ] || return 1
+  awk -v key="$key" '
+    BEGIN { portable = key; gsub(/_/, "-", portable); portable = "nanostack-" portable }
+    NR == 1 { if ($0 !~ /^---[[:space:]]*$/) exit; next }
+    /^---[[:space:]]*$/ { closed=1; exit }
+    /^[^[:space:]#-]/ { meta=($0 ~ /^metadata:[[:space:]]*$/); block=0 }
+    block && /^[[:space:]]*-[[:space:]]+/ {
+      sub(/^[[:space:]]*-[[:space:]]+/, "")
+      value=value " " $0
+      next
+    }
+    $0 ~ ("^" key ":") || (meta && $0 ~ ("^[ ]+" portable ":")) {
+      sub(/^[^:]+:[[:space:]]*/, "")
+      value=$0
+      block=(key == "depends_on" && value == "")
+      found++
+    }
+    END {
+      if (!closed || found != 1) exit 1
+      sub(/[[:space:]]+$/, "", value)
+      if (value ~ /^".*"$/ || value ~ /^\047.*\047$/) value=substr(value,2,length(value)-2)
+      if (key == "concurrency" && value !~ /^(read|write|exclusive)$/) exit 1
+      if (key == "estimated_tokens" && value !~ /^[0-9]+$/) exit 1
+      if (key == "depends_on") {
+        gsub(/[][ ,\t]+/, " ", value)
+        sub(/^ /,"",value); sub(/ $/,"",value)
+        if (value != "" && value !~ /^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$/) exit 1
+      }
+      print value
+    }
+  ' "$file"
+}
+
 # Resolve a phase's declared concurrency from its skill's SKILL.md
 # frontmatter. Echoes the value (typically "read", "write", or
 # "exclusive") and returns 0 when found. Returns 1 with NO output when
@@ -490,23 +528,7 @@ nano_phase_concurrency() {
   local skill_dir
   skill_dir=$(nano_phase_skill_path "$phase" "${2:-}" 2>/dev/null) || return 1
   [ -n "$skill_dir" ] && [ -f "$skill_dir/SKILL.md" ] || return 1
-  # Parse concurrency only from a CLOSED frontmatter block. A malformed
-  # SKILL.md that opens '---' but never closes it must fail open: awk
-  # buffers the value and emits it only after it has seen the closing
-  # delimiter, so a stray 'concurrency:' line in the body of an unclosed
-  # block can never enforce a read-only phase.
-  local conc
-  conc=$(awk '
-    NR==1 && $0 !~ /^---[[:space:]]*$/ { exit }
-    NR==1 { next }
-    /^---[[:space:]]*$/ { closed=1; exit }
-    /^concurrency:/ && !found { val=$0; sub(/^concurrency:[[:space:]]*/, "", val); found=1 }
-    END { if (closed && found) print val }
-  ' "$skill_dir/SKILL.md" 2>/dev/null)
-  conc=$(printf '%s' "$conc" | tr -d '[:space:]')
-  [ -n "$conc" ] || return 1
-  printf '%s\n' "$conc"
-  return 0
+  nano_skill_field "$skill_dir/SKILL.md" concurrency
 }
 
 # Resolve the active session's current phase and its concurrency.

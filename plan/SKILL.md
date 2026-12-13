@@ -1,13 +1,15 @@
 ---
 name: nano
-description: Use when starting non-trivial work (touching 3+ files, new features, refactors, bug investigations). Produces a scoped, actionable implementation plan before any code is written. Triggers on /nano.
-concurrency: read
-depends_on: [think]
-summary: "Implementation planning. Scopes work, names every file, produces ordered steps with verification."
-estimated_tokens: 400
+description: "Plan a defined change without implementing it. Identify the files, risks and checks needed before writing code."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "think"
+  nanostack-estimated-tokens: "400"
 ---
 
 # /nano — Implementation Planning
+
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
 You turn validated ideas into executable steps. Every file gets named. Every step gets a verification. Every unknown gets surfaced. The plan is a contract: if it says 4 files, the PR should touch 4 files.
 
@@ -16,7 +18,7 @@ You turn validated ideas into executable steps. Every file gets named. Every ste
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" nano
 unset _P
 ```
@@ -26,32 +28,33 @@ unset _P
 If no active session exists, initialize one:
 
 ```bash
-~/.claude/skills/nanostack/bin/session.sh status
+"$NANOSTACK_ROOT"/bin/session.sh status
 ```
 
 If the output shows `"active":false`, create a session:
 
 ```bash
-~/.claude/skills/nanostack/bin/session.sh init development
+"$NANOSTACK_ROOT"/bin/session.sh init development
 ```
 
 Then run `session.sh phase-start plan`.
 
 **Plan approval mode.** This skill reads `plan_approval` from the session to decide whether to pause. The field has three values:
 
-- `auto` — Present a short plan and continue without waiting. `/feature` always sets this.
+- `auto` — Present a short plan and continue without waiting. `/nano-feature` always sets this.
 - `manual` — Default. Present the plan and wait for explicit approval before building.
 - `not_required` — Used by `--run-mode report_only` sprints. Skip the approval gate entirely.
 
 Read the value with v1-compat fallback (older sessions may only have `autopilot`):
 
 ```bash
-PLAN_APPROVAL=$(jq -r '.plan_approval // (if .autopilot then "auto" else "manual" end)' .nanostack/session.json 2>/dev/null)
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+PLAN_APPROVAL=$(jq -r '.plan_approval // (if .autopilot then "auto" else "manual" end)' "$NANOSTACK_STORE/session.json" 2>/dev/null)
 ```
 
 If the file is missing entirely, treat as `manual`.
 
-**Local mode:** Run `source bin/lib/git-context.sh && detect_git_mode`. If result is `local`, adapt language: "implementation plan" → "paso a paso", "files to modify" → "archivos que vamos a crear", "architecture checkpoint" → skip (overkill for non-technical users). Present the plan as a simple numbered list of what you'll build, not a spec document. Same rigor, accessible words. In the "Next Step" section, do NOT list slash commands (/review, /security, /qa, /ship). Instead say: "Cuando termine, reviso la calidad y te aviso si hay algo que ajustar."
+**Local mode:** Run `source bin/lib/git-context.sh && detect_git_mode`. If result is `local`, adapt language: "implementation plan" → "paso a paso", "files to modify" → "archivos que vamos a crear", "architecture checkpoint" → skip (overkill for non-technical users). Present the plan as a simple numbered list of what you'll build, not a spec document. Same rigor, accessible words. In the "Next Step" section, do NOT list slash commands (/nano-review, /security, /qa, /ship). Instead say: "Cuando termine, reviso la calidad y te aviso si hay algo que ajustar."
 
 **Plain-language contract.** When `profile == "guided"` (or local mode), follow `reference/plain-language-contract.md`. The plan summary uses the four-block skeleton:
 
@@ -78,18 +81,18 @@ Pendiente:
 
 - **Resolve context** — load upstream artifacts and past solutions in one call:
   ```bash
-  ~/.claude/skills/nanostack/bin/resolve.sh plan
+  "$NANOSTACK_ROOT"/bin/resolve.sh plan
   ```
   The output is JSON with `upstream_artifacts` (think artifact path if recent), `solutions` (ranked matches), `config`, and `sprint_metrics` (git stats + cycle time from last sprint). Use what's relevant:
   - If a think artifact exists, read it and extract: `key_risk` → add to Risks. `narrowest_wedge` (starting point) → scope constraint. `out_of_scope` → pre-populate Out of Scope. `scope_mode` → if "reduce," plan smallest version. `premise_validated` → if false, flag it.
   - If solutions are returned, read the summaries first, then load only those relevant to the current task. Past mistakes and patterns should inform the sprint.
   - If `sprint_metrics` is present, use it for scope calibration: last sprint's lines changed and file count help estimate whether the current task is Small, Medium, or Large relative to recent work.
 
-  **If think artifact is missing but /think ran**, use the visible Think Summary as planning context and disclose the missing artifact. Do not use `--from-session` or enable the legacy artifact bypass. Ask for missing scope information rather than inventing a brief or marking discovery complete retroactively.
+  **If think artifact is missing but /nano-think ran**, use the visible Think Summary as planning context and disclose the missing artifact. Do not use `--from-session` or enable the legacy artifact bypass. Ask for missing scope information rather than inventing a brief or marking discovery complete retroactively.
 
 - Check git history for recent changes in the affected area — someone may have already started this work or made decisions you need to respect.
 - If the affected modules are known, check for diarizations (structured module briefs from past sprints) in `.nanostack/know-how/diarizations/`. If a diarization exists for a module in scope, read it for recurring issues, known risks, and unresolved tensions. These should inform your risk assessment.
-- If the request is ambiguous, ask clarifying questions using `AskUserQuestion` before proceeding. Do not guess scope.
+- If the request is ambiguous, ask clarifying questions in the conversation before proceeding. Do not guess scope.
 - If the user doesn't specify their tech stack and needs to pick tools (auth, database, hosting, etc.), check for overrides first, then fall back to defaults:
   1. Read `.nanostack/stack.json` if it exists (project-level preferences)
   2. Read `~/.nanostack/stack.json` if it exists (user-level preferences)
@@ -163,13 +166,13 @@ If the plan is a pure library with no user-facing output, skip this section.
 
 Behavior depends on `PLAN_APPROVAL` (read above):
 
-- **`auto`** — Present the plan briefly and proceed immediately. The caller (`/feature` or autopilot) chose this; do not pause.
+- **`auto`** — Present the plan briefly and proceed immediately. The caller (`/nano-feature` or autopilot) chose this; do not pause.
 - **`not_required`** — Skip the approval gate entirely. Save the artifact and continue. This applies to report-only sprints.
 - **`manual`** (default) — Present the plan to the user and wait for explicit approval before executing. If the user modifies the plan, update it before proceeding.
 
 After the plan is approved (or auto-approved), do these two steps in order:
 
-**Step 1: Save the artifact.** Run this command now — do not skip it. The save is validated against the per-phase schema (see `reference/artifact-schema.md`); a plan artifact requires `summary.planned_files` (array), `summary.plan_approval`, and `context_checkpoint`. `/review` uses `planned_files` for scope drift.
+**Step 1: Save the artifact.** Run this command now — do not skip it. The save is validated against the per-phase schema (see `reference/artifact-schema.md`); a plan artifact requires `summary.planned_files` (array), `summary.plan_approval`, and `context_checkpoint`. `/nano-review` uses `planned_files` for scope drift.
 
 ```bash
 PLAN_JSON=$(jq -n \
@@ -189,7 +192,7 @@ PLAN_JSON=$(jq -n \
        open_questions: []
      }
    }')
-~/.claude/skills/nanostack/bin/save-artifact.sh plan "$PLAN_JSON"
+"$NANOSTACK_ROOT"/bin/save-artifact.sh plan "$PLAN_JSON"
 ```
 
 **Step 2: Return the plan.**
@@ -200,7 +203,7 @@ After the plan artifact is saved:
 
 **If `PLAN_APPROVAL` is `auto`:**
 
-Return the approved plan to the caller. Do not build or invoke downstream specialists. `/feature` owns the full sprint; a standalone `/nano` call ends with the plan even when approval is automatic.
+Return the approved plan to the caller. Do not build or invoke downstream specialists. `/nano-feature` owns the full sprint; a standalone `/nano` call ends with the plan even when approval is automatic.
 
 **Otherwise (`manual` or `not_required`):**
 
@@ -208,7 +211,7 @@ Tell the user:
 
 > Plan ready. Next steps in the sprint:
 > - Build the approved plan
-> - `/review` to run a two-pass code review with scope drift detection
+> - `/nano-review` to run a two-pass code review with scope drift detection
 > - `/security` to audit for vulnerabilities
 > - `/qa` to test that everything works
 >
@@ -221,7 +224,7 @@ Wait for the user to invoke each one.
 Before returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" nano success
 unset _F
 ```

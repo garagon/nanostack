@@ -1,2 +1,1 @@
 @./SKILL.md
-@./ZEN.md

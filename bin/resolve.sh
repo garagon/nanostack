@@ -126,37 +126,11 @@ case "$PHASE" in
         GRAPH_LISTED_PHASE=true
         DEPS=$(echo "$GRAPH" | jq -r --arg p "$PHASE" '.[] | select(.name == $p) | .depends_on[]?' 2>/dev/null | tr '\n' ' ')
       fi
-      # Second source: SKILL.md frontmatter `depends_on` field, only if
-      # the phase is absent from phase_graph. Supports inline list form
-      # `depends_on: [build, ship]` and block list form
-      # (`depends_on:\n  - build`).
+      # An explicit graph entry, even one with no dependencies, wins.
       if [ "$GRAPH_LISTED_PHASE" = false ]; then
         SKILL_DIR=$(nano_phase_skill_path "$PHASE" 2>/dev/null) || SKILL_DIR=""
-        if [ -n "$SKILL_DIR" ] && [ -f "$SKILL_DIR/SKILL.md" ]; then
-          DEPS=$(awk '
-            /^---[[:space:]]*$/ { f=!f; next }
-            f && /^depends_on:/ {
-              # Strip "depends_on:" prefix.
-              sub(/^depends_on:[[:space:]]*/, "")
-              # Inline list: [a, b, c]
-              if ($0 ~ /^\[/) {
-                gsub(/[][,]/, " ")
-                print
-                next
-              }
-              # Empty value: block list follows or no deps at all.
-              if (length($0) == 0) {
-                block_mode = 1
-                next
-              }
-            }
-            f && block_mode && /^[[:space:]]*-[[:space:]]*/ {
-              sub(/^[[:space:]]*-[[:space:]]*/, "")
-              print
-              next
-            }
-            f && block_mode && /^[^[:space:]-]/ { block_mode = 0 }
-          ' "$SKILL_DIR/SKILL.md" | tr '\n' ' ')
+        if [ -n "$SKILL_DIR" ]; then
+          DEPS=$(nano_skill_field "$SKILL_DIR/SKILL.md" depends_on) || DEPS=""
         fi
       fi
       # Build UPSTREAM list. Skip the conductor's "build" stage — it has

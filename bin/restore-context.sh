@@ -40,19 +40,11 @@ if [ "$TOKEN_BUDGET" -gt 0 ]; then
   TOTAL_ESTIMATED=0
   for phase in $PHASES; do
     ARTIFACT=$("$SCRIPT_DIR/find-artifact.sh" "$phase" "$MAX_AGE" --verify --no-session-sync 2>/dev/null) || continue
-    # Read estimated_tokens from the skill's SKILL.md, fall back to artifact size estimate
-    NANOSTACK_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-    SKILL_MD=""
-    case "$phase" in
-      plan) SKILL_MD="$NANOSTACK_ROOT/plan/SKILL.md" ;;
-      build) ;;
-      *) SKILL_MD="$NANOSTACK_ROOT/$phase/SKILL.md" ;;
-    esac
     EST=0
-    if [ -n "$SKILL_MD" ] && [ -f "$SKILL_MD" ]; then
-      EST=$(sed -n '/^---$/,/^---$/p' "$SKILL_MD" | grep '^estimated_tokens:' | head -1 | sed 's/^estimated_tokens: *//')
+    if SKILL_DIR=$(nano_phase_skill_path "$phase" 2>/dev/null); then
+      EST=$(nano_skill_field "$SKILL_DIR/SKILL.md" estimated_tokens) || EST=0
     fi
-    [ -z "$EST" ] || [ "$EST" = "0" ] && EST=300
+    if [ "$EST" = 0 ]; then EST=300; fi
     TOTAL_ESTIMATED=$((TOTAL_ESTIMATED + EST))
   done
 

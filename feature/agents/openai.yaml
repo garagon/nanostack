@@ -1,0 +1,6 @@
+interface:
+  display_name: "nanostack-nano-feature"
+  short_description: "Plan, implement and verify a defined change"
+  default_prompt: "Use $nano-feature to implement this change and show the verification results."
+policy:
+  allow_implicit_invocation: true

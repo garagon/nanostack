@@ -1,0 +1,6 @@
+interface:
+  display_name: "nanostack-nano-run"
+  short_description: "Set up Nanostack for this project"
+  default_prompt: "Use $nano-run to walk me through first-time setup."
+policy:
+  allow_implicit_invocation: true

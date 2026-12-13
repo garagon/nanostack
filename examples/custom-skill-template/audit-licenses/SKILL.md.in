@@ -1,10 +1,10 @@
 ---
 name: audit-licenses
-description: Use to list the open-source licenses of every dependency in this project, grouped by license family. Flags GPL or AGPL dependencies that may force the project itself to be open-source. Triggers on /audit-licenses.
-concurrency: read
-depends_on: []
-summary: "License compliance check across npm/pip/go dependencies."
-estimated_tokens: 180
+description: "List dependency licenses by family and flag missing licenses or copyleft terms for human review."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: ""
+  nanostack-estimated-tokens: "180"
 ---
 
 # /audit-licenses — Dependency License Audit

@@ -1,26 +1,24 @@
 ---
 name: guard
-description: Use when working near production, sensitive systems, or destructive operations. Activates on-demand safety hooks that block dangerous commands. Supports modes — careful (warn), freeze (guided, keeps writes within scope), unfreeze (remove restrictions). Triggers on /guard, /careful, /freeze, /unfreeze.
-concurrency: exclusive
-depends_on: []
-summary: "Safety guardrails. Blocks dangerous commands near production or sensitive systems."
-estimated_tokens: 200
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      command: "./guard/bin/check-dangerous.sh"
+description: "Inspect or configure Nanostack safety rules and explain a blocked action. Use for guard settings, not a code audit."
+metadata:
+  nanostack-concurrency: exclusive
+  nanostack-depends-on: ""
+  nanostack-estimated-tokens: "200"
 ---
 
 # /guard — Safety Guardrails
 
-You have activated safety guardrails. These protect against accidental destructive operations during this session.
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
+
+Explain the active policy first. A question about a rule does not change settings. These modes guide the agent; only configured host hooks can block an action.
 
 ## Telemetry preamble
 
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" guard
 unset _P
 ```
@@ -44,7 +42,7 @@ Reversible: {{yes/no — if yes, how}}
 Proceed? [y/n]
 ```
 
-Use `AskUserQuestion` to get explicit confirmation before proceeding.
+Ask for explicit confirmation before proceeding.
 
 **Destructive operations include:**
 - `rm -rf`, `rm -r` on directories
@@ -143,7 +141,7 @@ Users can add custom rules by editing `guard/rules.json`.
 Before returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" guard success
 unset _F
 ```

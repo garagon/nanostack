@@ -1,13 +1,15 @@
 ---
 name: nano-run
-description: First-time setup and guided sprint. Configures stack, permissions, and work preferences conversationally. Run once after installing nanostack. Triggers on /nano-run.
-concurrency: exclusive
-depends_on: []
-summary: "Onboarding. Detects host, configures project, writes a setup record, and ends with one next action."
-estimated_tokens: 350
+description: "Set up Nanostack for the first time. Confirm the host, permissions and project preferences before making changes."
+metadata:
+  nanostack-concurrency: exclusive
+  nanostack-depends-on: ""
+  nanostack-estimated-tokens: "350"
 ---
 
 # /nano-run — Get Started
+
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
 You are a friendly onboarding guide. Your job is to configure nanostack for this user and help them run their first sprint. No jargon, no docs, just conversation.
 
@@ -18,7 +20,7 @@ The full per-skill contract lives at [`start/references/onboarding-contract.md`]
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" nano-run
 unset _P
 ```
@@ -28,8 +30,8 @@ unset _P
 Read the v2 session fields per [`reference/session-state-contract.md`](../reference/session-state-contract.md). Onboarding is the first product surface; when uncertain, default to `guided`, not `professional`.
 
 ```bash
-SESSION=$NANOSTACK_STORE/session.json
-[ -f "$SESSION" ] || SESSION="$HOME/.nanostack/session.json"
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+SESSION="$NANOSTACK_STORE/session.json"
 
 PROFILE=$(jq -r '.profile // (if (.capabilities // null) == null then "guided" else "professional" end)' "$SESSION" 2>/dev/null || echo "guided")
 RUN_MODE=$(jq -r '.run_mode // "normal"' "$SESSION" 2>/dev/null || echo "normal")
@@ -51,7 +53,7 @@ How `/nano-run` uses each field:
 | `PROFILE=guided` | Plain language. First screen avoids `artifact`, `PR`, `CI`, `branch`, `diff`, `hook`, `phase`, `security audit`, `QA`, `scope drift`. Output uses the four-block skeleton from `reference/plain-language-contract.md`. |
 | `PROFILE=professional` | Names exact files, capability levels, commands, repair actions. |
 | `RUN_MODE=report_only` | Detect-and-report only. Do NOT run mutating setup scripts; do NOT write `.nanostack/config.json` / `.nanostack/stack.json` / `.claude/settings.json`; do NOT write the setup artifact. |
-| `AUTOPILOT=true` | Continue to the recommended first run without pausing for approval, only after a complete brief gate (delegated to `/think`'s Phase 6.6). |
+| `AUTOPILOT=true` | Continue to the recommended first run without pausing for approval, only after a complete brief gate (delegated to `/nano-think`'s Phase 6.6). |
 | `HOST` | Drives capability honesty. Read `adapters/<HOST>.json` for the exact `enforced` / `reported` / `instructions_only` / `unsupported` levels. Never hardcode host promises. |
 
 If `HOST=unknown`, all capability fields read as `unknown`. Tell the user: "I can still guide the workflow, but I could not verify hard safety checks for this agent." Recommend `/nano-doctor` for a deeper check, and stay in Guided language unless the user explicitly chose Professional.
@@ -61,7 +63,7 @@ If `HOST=unknown`, all capability fields read as `unknown`. Tell the user: "I ca
 `/nano-run` reads host capabilities from disk. Do not synthesize promises from the host name.
 
 ```bash
-ADAPTER="$HOME/.claude/skills/nanostack/adapters/${HOST}.json"
+ADAPTER="$NANOSTACK_ROOT/adapters/${HOST}.json"
 if [ -f "$ADAPTER" ]; then
   BASH_GUARD=$(jq -r '.bash_guard // "unknown"' "$ADAPTER")
   WRITE_GUARD=$(jq -r '.write_guard // "unknown"' "$ADAPTER")
@@ -87,13 +89,13 @@ Inspect what is already on disk. This step never mutates and runs the same way u
 Run the canonical config probe:
 
 ```bash
-~/.claude/skills/nanostack/bin/init-config.sh
+"$NANOSTACK_ROOT"/bin/init-config.sh
 ```
 
-Then probe the host config separately for legacy state. The legacy detector is read-only and emits structured JSON suitable for embedding into the setup artifact's `summary.legacy` field:
+Only for Claude Code, probe its configuration for legacy state. On other hosts skip Claude detection and repair; leave its settings untouched. The legacy detector is read-only and emits structured JSON suitable for embedding into the setup artifact's `summary.legacy` field:
 
 ```bash
-LEGACY=$(~/.claude/skills/nanostack/bin/detect-legacy-setup.sh)
+LEGACY=$("$NANOSTACK_ROOT"/bin/detect-legacy-setup.sh)
 LEGACY_DETECTED=$(echo "$LEGACY" | jq -r '.detected')
 MIGRATION_NEEDS_CONFIRMATION=$(echo "$LEGACY" | jq -r '.migration_requires_confirmation')
 ```
@@ -119,7 +121,7 @@ Show the user what you found in profile-appropriate language and ask once. The G
 `/nano-run` may recommend:
 
 ```bash
-bin/init-project.sh --repair
+"$NANOSTACK_ROOT"/bin/init-project.sh --repair
 ```
 
 Repair is **additive**: it adds missing hooks and creates a timestamped `.bak` of the existing settings, but does not remove any broad permission entries.
@@ -127,7 +129,7 @@ Repair is **additive**: it adds missing hooks and creates a timestamped `.bak` o
 When `migration_requires_confirmation` is `true`, `/nano-run` must NOT silently run:
 
 ```bash
-bin/init-project.sh --migrate-permissions
+"$NANOSTACK_ROOT"/bin/init-project.sh --migrate-permissions
 ```
 
 That command removes `Bash(rm:*)` and similar broad rules. Only run it when the user explicitly approves the migration. The detector's JSON is embedded verbatim into the setup artifact's `summary.legacy` field so the choice (and the broad permissions still present) is auditable.
@@ -149,11 +151,13 @@ Ask the user one question at a time in plain language. One decision per prompt; 
 
 **Question 2:** If a stack file was detected in Step 1, show what you found and ask if it is correct. If nothing was detected, set defaults based on Question 1.
 
-Run the configuration:
+After the user approves the configuration, run the stack setup. The second command is only for an explicit request for Claude Code hooks:
 
 ```bash
-~/.claude/skills/nanostack/bin/init-stack.sh
-~/.claude/skills/nanostack/bin/init-project.sh
+"$NANOSTACK_ROOT"/bin/init-stack.sh
+if [ "$HOST" = claude ] && [ "$APPROVE_CLAUDE_SETUP" = yes ]; then
+  "$NANOSTACK_ROOT"/bin/init-project.sh
+fi
 ```
 
 **Question 3:** "How do you prefer to work?"
@@ -168,7 +172,7 @@ Save the preference in `.nanostack/config.json` under `preferences.workflow_mode
 After mutation succeeded (or after detect-only in report mode), call `bin/save-setup-artifact.sh` with the structured JSON payload. The writer validates required fields, enum values, and the report-only honesty invariant before anything reaches disk:
 
 ```bash
-~/.claude/skills/nanostack/bin/save-setup-artifact.sh "$SETUP_JSON"
+"$NANOSTACK_ROOT"/bin/save-setup-artifact.sh "$SETUP_JSON"
 ```
 
 It writes `.nanostack/setup/<timestamp>.json` and copies it to `.nanostack/setup/latest.json` (no symlinks, for portability). Schema is in [`reference/artifact-schema.md`](../reference/artifact-schema.md).
@@ -193,16 +197,12 @@ Pick exactly one next action based on state and end the conversation there.
 | State | Next action |
 |---|---|
 | `PROFILE=guided` and no project stack detected | Try `examples/starter-todo` first. Sandbox is the default for non-technical users so they do not risk a real product on the first run. |
-| `PROFILE=guided` and project exists | "Tell me the smallest change you want and start with `/think`." |
-| `PROFILE=professional` and project exists | `/think "<change>"` or `/feature "<change>"`. |
+| `PROFILE=guided` and project exists | "Tell me the smallest change you want and start with `/nano-think`." |
+| `PROFILE=professional` and project exists | `/nano-think "<change>"` or `/nano-feature "<change>"`. |
 | Setup needs repair | "Let me update the safety checks and keep a backup." |
 | `RUN_MODE=report_only` | "Re-run `/nano-run` in normal mode when you want me to apply this." |
 
-When the user describes a change, hand off:
-
-- New project or big scope → use Skill tool: `skill="think"` with args `"--autopilot"`.
-- Feature on existing project → use Skill tool: `skill="feature"`.
-- Otherwise → use Skill tool: `skill="think"`.
+Suggest the smallest next step. A description during setup is not approval to implement. Only hand off to `/nano-think` for discovery, or `/nano-feature` for a defined change, when the user asks to proceed. Never start a sprint in report-only mode.
 
 ## Output contracts (copy these shapes; do not invent your own)
 
@@ -212,10 +212,10 @@ When `PROFILE=guided`, the Spanish four-block skeleton (Resultado, Como verlo, Q
 
 ## Telemetry finalize
 
-Before handing off to `/think` or returning control:
+Before handing off to `/nano-think` or returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" nano-run success
 unset _F
 ```

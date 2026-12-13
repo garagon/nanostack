@@ -1,26 +1,24 @@
 ---
 name: ship
-description: Use when code is ready to ship — creates PRs, merges, deploys, and verifies. Handles the full PR-to-production pipeline. Triggers on /ship.
-concurrency: exclusive
-depends_on: [review, qa, security]
-summary: "Release pipeline. PR creation, CI monitoring, post-deploy verification, rollback plan."
-estimated_tokens: 350
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      command: "./ship/bin/pre-ship-check.sh"
+description: "Prepare a requested pull request or release and verify its prerequisites. Publishing, merging and deploying require explicit permission."
+metadata:
+  nanostack-concurrency: exclusive
+  nanostack-depends-on: "review security qa"
+  nanostack-estimated-tokens: "350"
 ---
 
 # /ship — Ship to Production
 
-You get code from "done" to "verified in production" in one pass. You own the full pipeline: pre-flight, PR, CI, deploy, verification. If something breaks after merge, you rollback first and debug second.
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
+
+A question about shipping or a readiness check is read-only. Preview the requested action and stop at the authorized boundary. Approval to create a PR does not authorize merging, deploying or rolling back. Never present a planned action as completed.
 
 ## Telemetry preamble
 
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" ship
 unset _P
 ```
@@ -30,8 +28,8 @@ unset _P
 Read `profile`, `run_mode`, `autopilot`, and `plan_approval` per `reference/session-state-contract.md` BEFORE doing any pre-flight or pipeline work. This is required for `/ship` because every subsequent step in this skill mutates state (commit, push, PR, deploy, rollback) and the contract forbids that when `run_mode == report_only`.
 
 ```bash
-SESSION=$NANOSTACK_STORE/session.json
-[ -f "$SESSION" ] || SESSION="$HOME/.nanostack/session.json"
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+SESSION="$NANOSTACK_STORE/session.json"
 PROFILE=$(jq -r '.profile // (if (.capabilities // null) == null then "guided" else "professional" end)' "$SESSION" 2>/dev/null || echo "professional")
 RUN_MODE=$(jq -r '.run_mode // "normal"' "$SESSION" 2>/dev/null || echo "normal")
 AUTOPILOT=$(jq -r '.autopilot // false' "$SESSION" 2>/dev/null || echo "false")
@@ -62,7 +60,7 @@ If `RUN_MODE == "report_only"`, jump straight from this section to the **Report 
 
 ## Local Mode
 
-Run `source bin/lib/git-context.sh && detect_git_mode`.
+Run `source "$NANOSTACK_ROOT/bin/lib/git-context.sh" && detect_git_mode`.
 
 **If `local` (no git repo):** Skip the entire PR/CI/deploy flow below. Instead:
 1. Run `ship/bin/quality-check.sh` (already works without git).
@@ -87,8 +85,8 @@ Never mention PR, CI, branch, merge, deploy, rollback, or slash commands. Output
 Run both checks before proceeding:
 
 ```bash
-ship/bin/pre-ship-check.sh    # uncommitted changes, missing tests, staged secrets, branch check
-ship/bin/quality-check.sh     # broken README links, stale references, writing quality, secrets in diff
+"$NANOSTACK_ROOT"/ship/bin/pre-ship-check.sh    # uncommitted changes, missing tests, staged secrets, branch check
+"$NANOSTACK_ROOT"/ship/bin/quality-check.sh     # broken README links, stale references, writing quality, secrets in diff
 ```
 
 If either reports errors, fix them before proceeding. Warnings are informational but should be reviewed.
@@ -96,7 +94,7 @@ If either reports errors, fix them before proceeding. Warnings are informational
 **Resolve context and verify review findings were resolved:**
 
 ```bash
-~/.claude/skills/nanostack/bin/resolve.sh ship
+"$NANOSTACK_ROOT"/bin/resolve.sh ship
 ```
 
 The output is JSON with `upstream_artifacts` (review, security, qa paths). If a review artifact exists, read it and check that all **blocking** findings have been addressed. For each blocking finding, verify the code at the reported file and line no longer has the issue. If a blocking finding is still present, do NOT proceed. Flag it.
@@ -203,11 +201,11 @@ If the project has a staging/production URL, run a **post-deploy checklist:**
 3. **Side effects:** Did anything else break? Check the pages/endpoints adjacent to your change.
 4. **Metrics:** If monitoring exists (Grafana, Datadog, CloudWatch), check error rate and latency for 5 minutes post-deploy. Any spike > 2x baseline → investigate before moving on.
 
-If any check fails: **stop and rollback** before debugging. A broken prod is worse than a reverted feature.
+If any check fails: **stop**, report the impact and propose a rollback. Wait for explicit authorization.
 
 ### 6. Rollback Plan
 
-If something goes wrong after deploy:
+Only after rollback is authorized, follow the project runbook. One possible rollback:
 
 ```bash
 # Quick rollback: revert the merge commit
@@ -259,22 +257,17 @@ SHIP_JSON=$(jq -n \
        open_questions: []
      }
    }')
-~/.claude/skills/nanostack/bin/save-artifact.sh ship "$SHIP_JSON"
-~/.claude/skills/nanostack/bin/sprint-journal.sh
+"$NANOSTACK_ROOT"/bin/save-artifact.sh ship "$SHIP_JSON"
+"$NANOSTACK_ROOT"/bin/sprint-journal.sh
 ```
 
-For a report-only ship (no PR cut, no commit), save the artifact with `run_mode: "report_only"` instead so the validator accepts the looser shape:
-
-```bash
-~/.claude/skills/nanostack/bin/save-artifact.sh ship \
-  '{"phase":"ship","run_mode":"report_only","summary":"Pre-flight check only; nothing was pushed."}'
-```
+Do not write a ship artifact in report-only mode. Present the preview directly to the user.
 
 **Step 2: Proof block.** Before "How to see the result", emit a proof block summarizing what was verified during the sprint. Read it from session phase_log:
 
 ```bash
-SESSION=$NANOSTACK_STORE/session.json
-[ -f "$SESSION" ] || SESSION="$HOME/.nanostack/session.json"
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+SESSION="$NANOSTACK_STORE/session.json"
 jq -r '
   ([.phase_log[]? | select(.phase == "review"   and .status == "completed")] | length) as $rev   |
   ([.phase_log[]? | select(.phase == "security" and .status == "completed")] | length) as $sec   |
@@ -342,7 +335,7 @@ The report has four blocks:
 4. **What the user can do next.** Exactly the commands needed to ship for real, in order. Example:
    ```
    To ship for real:
-     /review     # missing
+     /nano-review     # missing
      /security   # missing
      /qa         # missing
      session.sh init development --run-mode normal
@@ -375,7 +368,7 @@ Include before/after test counts when tests were added. Quantify the improvement
 Before handing off to compound or the user:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" ship success
 unset _F
 ```
@@ -389,7 +382,8 @@ After shipping, two things happen in order:
 **First: capture learnings.** Run compound immediately:
 
 ```
-Use Skill tool: skill="compound"
+
+Invoke `/compound` through the host or follow its installed instructions.
 ```
 
 Do not ask. Do not skip. Compound reads the sprint artifacts and saves solutions for future sprints.
@@ -400,7 +394,7 @@ Do not ask. Do not skip. Compound reads the sprint artifacts and saves solutions
 
 **2. How to use it.** Show the exact command or URL to try it right now.
 
-**3. What could come next.** Suggest 2-3 concrete extensions as `/feature` commands the user can run immediately.
+**3. What could come next.** Suggest 2-3 concrete extensions as `/nano-feature` commands the user can run immediately.
 
 Example:
 
@@ -409,6 +403,6 @@ Example:
 > Try it: `node src/index.js test.json`
 >
 > Ideas for the next feature:
-> - `/feature Add --format flag to pretty-print valid JSON`
-> - `/feature Add directory mode: jsonlint schemas/*.json`
-> - `/feature Add --fix mode that auto-corrects trailing commas`
+> - `/nano-feature Add --format flag to pretty-print valid JSON`
+> - `/nano-feature Add directory mode: jsonlint schemas/*.json`
+> - `/nano-feature Add --fix mode that auto-corrects trailing commas`

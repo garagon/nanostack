@@ -41,22 +41,22 @@ Local workflow framework for AI coding agents. The built-in sprint plus a framew
 ## Flow
 
 \`\`\`
-/think → /nano → build → /review → /security → /qa → /ship
+/nano-think → /nano → build → /nano-review → /security → /qa → /ship
 \`\`\`
 
 ## Skills
 
 | Command | What it does |
 |---------|-------------|
-| /think | Refine a rough idea through questions and alternatives, find the starting point. --autopilot for full sprint. --retro to reflect. |
+| /nano-think | Refine a rough idea through questions and alternatives, find the starting point. --autopilot for full sprint. --retro to reflect. |
 | /nano | Turn idea into implementation plan with file names and risks. |
-| /review | Two-pass code review: structural + adversarial. |
+| /nano-review | Two-pass code review: structural + adversarial. |
 | /security | OWASP Top 10 + STRIDE audit. |
 | /qa | Test the app: browser, API, CLI, or debug mode. |
 | /ship | Create PR, verify CI, generate sprint journal. |
 | /compound | Document what you learned. Runs after /ship. |
 | /guard | Safety guardrails. Blocks dangerous commands. |
-| /feature | Fast sprint: skips /think, runs plan through ship. |
+| /nano-feature | Fast sprint: skips /nano-think, runs plan through ship. |
 
 ## Key Scripts
 
@@ -65,7 +65,7 @@ Local workflow framework for AI coding agents. The built-in sprint plus a framew
 | bin/resolve.sh <phase> | Load context for a phase (artifacts, solutions, config, goal). |
 | bin/session.sh init | Start a sprint session. Add --goal for business context. |
 | bin/find-solution.sh <query> | Search past solutions by keyword, tag, or file. |
-| bin/sprint-metrics.sh | Git stats + cycle time (used by /think --retro and /nano). |
+| bin/sprint-metrics.sh | Git stats + cycle time (used by /nano-think --retro and /nano). |
 | bin/doctor.sh | Know-how health check. |
 | bin/capture-failure.sh | Log what went wrong (no /compound needed). |
 | bin/render-artifact.sh <phase> | Render core and registered custom phase artifacts, sprint journals, and custom stack DAGs as local HTML under \`.nanostack/visual/\`. Optional, JSON stays canonical. |

@@ -1,6 +1,6 @@
-# /think Archetypes
+# /nano-think Archetypes
 
-Archetypes are a first-question lens. They change how `/think` opens the conversation, which examples it points at, and which preset it routes to internally. They do not change the workflow, the artifact contract, the brief gate, or any safety guarantee.
+Archetypes are a first-question lens. They change how `/nano-think` opens the conversation, which examples it points at, and which preset it routes to internally. They do not change the workflow, the artifact contract, the brief gate, or any safety guarantee.
 
 This file is the source of truth for the archetype set. `think/SKILL.md` reads these definitions; CI greps them; new archetypes land here first.
 
@@ -17,7 +17,7 @@ Initial v1 set, derived from the four validated examples in the Examples Library
 
 Reserved for future rounds: `mobile_app`, `data_workflow`, `infra_platform`, `ai_feature`.
 
-`unknown` is a first-class value, not a placeholder for "could not pick". It means: detection ran, no archetype was confident enough, fall back to canonical `/think` flow without forcing a lens.
+`unknown` is a first-class value, not a placeholder for "could not pick". It means: detection ran, no archetype was confident enough, fall back to canonical `/nano-think` flow without forcing a lens.
 
 ## Alias Map
 
@@ -103,7 +103,7 @@ Decision rule:
 
 ## One-question Classifier
 
-Used at most once per `/think` run, only when no explicit flag is set and detection confidence is low.
+Used at most once per `/nano-think` run, only when no explicit flag is set and detection confidence is low.
 
 **Guided wording** (Spanish, no internal labels):
 
@@ -121,7 +121,7 @@ Para ayudarte mejor, esto se parece mas a:
 Which lens should I use: founder_validation, landing_experience, cli_tooling, or api_backend?
 ```
 
-If the user ignores the question and provides more context instead, infer again. If still unclear, fall back to `unknown` and the canonical `/think` flow. The classifier never repeats and never blocks autopilot when the brief gate fields are otherwise complete.
+If the user ignores the question and provides more context instead, infer again. If still unclear, fall back to `unknown` and the canonical `/nano-think` flow. The classifier never repeats and never blocks autopilot when the brief gate fields are otherwise complete.
 
 ## Lenses
 
@@ -235,7 +235,7 @@ Each lens defines the primary opening question, diagnostic emphasis, key risks, 
 
 ### Modes
 
-Existing `/think` modes (Founder, Startup, Builder) stay. Archetypes are orthogonal: archetype selects the lens, mode selects challenge intensity.
+Existing `/nano-think` modes (Founder, Startup, Builder) stay. Archetypes are orthogonal: archetype selects the lens, mode selects challenge intensity.
 
 | Archetype | Default mode | Notes |
 |---|---|---|
@@ -277,7 +277,7 @@ Same banned set as `reference/plain-language-contract.md`, plus three archetype-
 - `preset`.
 - `mode`.
 
-The Guided first screen names what `/think` will do in plain language. It never says "I selected the founder_validation archetype". It says, for example: "Voy a empezar preguntando quien necesita esto hoy."
+The Guided first screen names what `/nano-think` will do in plain language. It never says "I selected the founder_validation archetype". It says, for example: "Voy a empezar preguntando quien necesita esto hoy."
 
 ### Banned in any profile
 
@@ -369,7 +369,7 @@ Pendiente:
 
 ## Artifact Fields
 
-The five archetype fields the `/think` artifact may include in `summary`:
+The five archetype fields the `/nano-think` artifact may include in `summary`:
 
 | Field | Type | When to set |
 |---|---|---|

@@ -1,10 +1,10 @@
 ---
 name: license-audit
-description: Use to audit the open-source licenses of every direct dependency in this project before shipping. Flags GPL/AGPL as BLOCKED, unknown as WARN. Triggers on /license-audit.
-concurrency: read
-depends_on: [build]
-summary: "License compliance check across npm/pip/go dependencies, part of the compliance-release stack."
-estimated_tokens: 200
+description: "Check direct dependencies against the example release policy and flag unknown or restricted licenses."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "build"
+  nanostack-estimated-tokens: "200"
 ---
 
 # /license-audit — Dependency License Audit

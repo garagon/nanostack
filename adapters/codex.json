@@ -1,15 +1,15 @@
 {
   "host": "codex",
   "schema_version": "1",
-  "last_verified": "2026-09-10",
+  "last_verified": "2026-12-12",
   "verification": {
     "method": "manual",
-    "evidence": "setup install_codex symlinks skill directories under ~/.codex/skills/nanostack-<skill> but does not register any pre-action hook. On 2026-09-10, setup --host codex completed in an isolated Linux container and installed SKILL.md targets were readable. Installation smoke only; no model-driven Codex sprint was exercised."
+    "evidence": "In an isolated home, Codex CLI 0.144.0 app-server skills/list returned all 13 Nanostack skills with no discovery errors. No pre-action hooks installed or model-driven sprint tested."
   },
   "skill_discovery": "native",
   "bash_guard": "instructions_only",
   "write_guard": "instructions_only",
   "phase_gate": "instructions_only",
-  "install_target": "~/.codex/skills/nanostack",
+  "install_target": "~/.agents/skills/<name>/",
   "doctor_checks": ["commands"]
 }
