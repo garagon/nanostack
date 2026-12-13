@@ -173,7 +173,7 @@ kill $(lsof -ti:3000)
 
 nanostack is shell-based and needs a POSIX environment.
 
-**Recommended:** install [Git for Windows](https://git-scm.com/downloads/win). It includes Git Bash, which Claude Code and most other agents use internally for shell commands. With Git Bash, the setup script and all `bin/*.sh` scripts work without changes.
+**Recommended:** install [Git for Windows](https://git-scm.com/downloads/win). It includes Git Bash, which Claude Code and most other agents use internally for shell commands. The skill catalog requires symbolic links. If `skills/nano-think` is a text file rather than a directory link, use a fresh clone inside WSL.
 
 **Alternative:** WSL (Windows Subsystem for Linux). Install your favorite distro from the Microsoft Store, then install nanostack inside WSL.
 
@@ -218,23 +218,14 @@ The session moves to `.nanostack/sessions/` and a fresh session can start.
 
 ## Skill name conflicts with another set (gstack, superpowers)
 
-Both nanostack and gstack ship a `/nano-review`, `/security`, etc. The agent loads whichever it finds first.
-
-**See current names:**
+Use `nano-think`, `nano-feature` and `nano-review` for Nanostack. If a different command still shares a name with another tool, give the Nanostack skill an alias. From the checkout:
 
 ```bash
-~/.claude/skills/nanostack/setup --list
+./setup --list
+./setup --rename "nano-review=team-review"
 ```
 
-**Rename the conflicting nanostack skills:**
-
-```bash
-~/.claude/skills/nanostack/setup --rename "nano-review=team-review,security=team-security"
-```
-
-Renames persist between updates. Restore originals with `--rename reset`.
-
-The gstack/superpowers commands are not modified. Only nanostack's are renamed.
+Restart the session and select `team-review`. This keeps the other tool's command intact. Run `./setup --rename reset` to restore the default names. For a project-only installation, use `--local` from the project directory.
 
 ---
 

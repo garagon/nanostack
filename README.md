@@ -492,10 +492,10 @@ Setup replaces the old short names only when they are links to this checkout. It
 
 ### Rename skills
 
-If you have other skill sets installed (gstack, superpowers, etc.) and names collide, rename the ones that conflict. Requires git clone install.
+If another tool already uses a name, give the Nanostack skill an alias. Run this from your checkout to update your configured clients:
 
 ```bash
-./setup --host claude --rename "nano-review=my-review,security=my-security"
+./setup --rename "nano-review=my-review,security=my-security"
 ```
 
 Renames persist between updates. Other useful commands:
@@ -517,7 +517,7 @@ This can modify `.claude/settings.json` and `.gitignore`. Inspect those changes 
 
 ### Windows
 
-Requires [Git for Windows](https://git-scm.com/downloads/win) which includes Git Bash. Claude Code uses Git Bash internally, so the setup script and all bin/ scripts work without changes. Alternatively use WSL or `npx skills add`.
+Use WSL, or [Git for Windows](https://git-scm.com/downloads/win) with Bash and symbolic links enabled. The catalog uses symlinks. If Git checked them out as plain text files, install from a fresh clone inside WSL.
 
 ## Requirements
 

@@ -84,15 +84,20 @@ for host in codex cursor gemini opencode; do
     ./setup --host "$host" >/dev/null
     ./setup --host configured >/dev/null
     ./setup >/dev/null
+    ./setup --rename nano-review=team-review >/dev/null
+    [ -f "$HOME/.agents/skills/team-review/SKILL.md" ]
+    [ ! -L "$HOME/.agents/skills/nano-review" ]
+    ./setup --rename reset >/dev/null
+    [ ! -L "$HOME/.agents/skills/team-review" ]
     check_links "$HOME/.agents/skills"
     jq -e --arg host "$host" '.agents == [$host]' "$HOME/.nanostack/setup.json" >/dev/null
     [ ! -e "$HOME/.claude" ]
   )
-  nh_pass "$host: install and refresh the same catalog without Claude settings"
+  nh_pass "$host: install, refresh and reset aliases without opting into Claude"
 done
 ./setup --host codex >/dev/null
 nh_assert_false "no duplicate legacy Codex link" test -L "$HOME/.codex/skills/nanostack-review"
-./setup --rename 'review=team-review' >/dev/null
+./setup --host claude --rename 'review=team-review' >/dev/null
 ./setup >/dev/null
 nh_assert_file_contains "alias declaration" "$claude/team-review/SKILL.md" 'name: team-review'
 nh_assert_file_contains "alias label" "$claude/team-review/agents/openai.yaml" 'display_name: "team-review"'

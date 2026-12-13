@@ -142,7 +142,7 @@ En Windows con WSL: `netstat -ano | findstr :3000`.
 
 Nanostack funciona en Windows con dos caminos soportados:
 
-- **Git Bash** (incluido con Git for Windows). Corré `setup` desde Git Bash, no desde PowerShell o CMD.
+- **Git Bash** (incluido con Git for Windows). Corré `setup` desde Git Bash con los enlaces simbólicos habilitados. Si Git descargó `skills/nano-think` como archivo de texto, cloná el repositorio dentro de WSL.
 - **WSL2** (recomendado para uso intenso). Funciona como Linux nativo.
 
 PowerShell y CMD no están soportados; los scripts de nanostack usan Bash.
@@ -187,16 +187,16 @@ Esto archiva la sesión actual. Tus archivos quedan como están; solo se cierra 
 
 ## Conflicto de nombres con otras skills (gstack, superpowers)
 
-Si tenés otras colecciones de skills instaladas (gstack, superpowers), algunos nombres pueden colisionar (`/nano-think`, `/nano-review`, `/qa`).
+Usá `nano-think`, `nano-feature` y `nano-review` para invocar las skills de Nanostack. Si otro comando coincide con el de una herramienta que ya usás, podés darle un alias a la skill de Nanostack.
 
-Desde el repositorio de Nanostack, revisá la lista y elegí otro nombre para la skill que coincide. Por ejemplo, en Claude Code:
+Desde el repositorio de Nanostack, revisá la lista y elegí otro nombre para la skill que coincide. Por ejemplo:
 
 ```bash
 ./setup --list
-./setup --host claude --rename "nano-review=team-review"
+./setup --rename "nano-review=team-review"
 ```
 
-Volvé a abrir la sesión y buscá `team-review`. No hace falta borrar la otra colección. Para recuperar los nombres predeterminados, usá `./setup --host claude --rename reset`.
+Volvé a abrir la sesión y buscá `team-review`. No hace falta borrar la otra colección. Para recuperar los nombres predeterminados, usá `./setup --rename reset`. Si instalaste solo en el proyecto, agregá `--local` desde ese directorio.
 
 ---
 
