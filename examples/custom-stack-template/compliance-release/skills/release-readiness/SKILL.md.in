@@ -7,38 +7,42 @@ metadata:
   nanostack-estimated-tokens: "240"
 ---
 
-# /release-readiness — Release Decision Composer
+# /release-readiness: Release Decision Composer
 
 You compose the sprint's release evidence into a single decision. You do not run any of the upstream skills; you read the artifacts they already saved and emit a status that gates `/ship`. The conductor's `phase_graph` puts you between the upstream phases and `/ship`, so this skill is the last thing that runs before delivery.
-
-This is the `release-readiness` skill from the compliance-release stack. PR 2 of the Custom Stack Examples v1 round wires the real composer logic; this PR (PR 1) ships the skill structure so the static contract validates.
 
 ## Process
 
 ### 0. Resolve paths (host-agnostic)
 
-```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/release-readiness}"
-```
+Each command may run in a fresh shell. Run commands from the project. Use the trusted checkout named by `NANOSTACK_ROOT` or the user installation saved by setup. Set `NANOSTACK_ROOT` explicitly for a project-only install. Only run helpers from the trusted installed skill; set `SKILL_DIR` if it lives outside the Nanostack store.
 
 ### 1. Resolve upstream evidence
 
 ```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
 "$NANOSTACK_ROOT/bin/resolve.sh" release-readiness
 ```
 
 The resolver returns `phase_kind: "custom"` and `upstream_artifacts` with five keys: `review`, `qa`, `security`, `license-audit`, `privacy-check`. Each value is either a path to the artifact JSON or `null` if no artifact exists for that upstream.
 
-### 2. Compose the decision
+### 2. Compose and save the decision
 
 ```bash
-SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/release-readiness}"
-"$SKILL_DIR/bin/summarize.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
+SKILL_DIR="${SKILL_DIR:-$NANOSTACK_STORE/skills/release-readiness}"
+result=$(NANOSTACK_ROOT="$NANOSTACK_ROOT" "$SKILL_DIR/bin/summarize.sh") || exit 1
+artifact=$(printf '%s\n' "$result" | jq -ce '
+  .status = .rollup_status
+  | .headline = "Release \(.status). Checks needing attention: \([.checks[] | select(.status != "OK")] | length)."
+  | {phase:"release-readiness", summary:., context_checkpoint:{summary:.headline}}
+') || exit 1
+"$NANOSTACK_ROOT/bin/save-artifact.sh" release-readiness "$artifact" || exit 1
+printf '%s\n' "$artifact" | jq .summary
 ```
 
-The helper reads each upstream artifact through `bin/find-artifact.sh --verify` and maps each to a `check` entry. Per-check status:
+The helper reads each upstream artifact through `bin/find-artifact.sh --require-integrity` and maps each to a `check` entry. Per-check status:
 
 - **`MISSING`** for any upstream whose artifact is absent.
 - **`TAMPERED`** for an artifact whose stored hash does not match the recomputed hash (`evidence: "integrity_failure"`) or whose `.integrity` field is absent (`evidence: "missing_integrity"`). A release gate cannot trust evidence it cannot verify; an attacker who can modify the file can delete the field as easily as mutate the hash, so missing integrity is treated as the same risk class as a bad hash.
@@ -52,15 +56,7 @@ Rollup is monotonic worst-case:
 - Otherwise, any `WARN` per-check entry rolls up to **`WARN`**.
 - Otherwise, **`OK`**.
 
-### 3. Save the artifact
-
-```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-"$NANOSTACK_ROOT/bin/save-artifact.sh" release-readiness \
-  '{"phase":"release-readiness","summary":{"status":"...","headline":"...","checks":[...],"next_action":"..."},"context_checkpoint":{"summary":"Release readiness composed upstream evidence."}}'
-```
-
-### 4. Headline
+### 3. Headline
 
 ```
 [release-readiness] BLOCKED: privacy note missing and QA evidence absent.

@@ -7,28 +7,32 @@ metadata:
   nanostack-estimated-tokens: "220"
 ---
 
-# /privacy-check — Release Privacy Hygiene
+# /privacy-check: Release Privacy Hygiene
 
 You scan the release for obvious personal-data collection signals (email/name/phone/address/payment fields, telemetry libraries) and surface whether a privacy note exists when collection is detected. The output feeds `/release-readiness`, which gates `/ship`.
 
-**This is not a legal review.** It does not certify GDPR or CCPA compliance. It is a deterministic release-hygiene check that catches the easy misses: code that collects email but no privacy note in the README, or a new telemetry import without an opt-out path documented.
-
-This is the `privacy-check` skill from the compliance-release stack. PR 2 of the Custom Stack Examples v1 round wires the real behavior; this PR (PR 1) ships the skill structure so the static contract validates.
+**This is not a legal review.** It does not certify GDPR or CCPA compliance. It is a deterministic release-hygiene check that catches the easy misses: code that collects email but no privacy note in the README, or telemetry without a privacy note.
 
 ## Process
 
 ### 0. Resolve paths (host-agnostic)
 
-```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/privacy-check}"
-```
+Each command may run in a fresh shell. Run commands from the project. Use the trusted checkout named by `NANOSTACK_ROOT` or the user installation saved by setup. Set `NANOSTACK_ROOT` explicitly for a project-only install. Only run helpers from the trusted installed skill; set `SKILL_DIR` if it lives outside the Nanostack store.
 
-### 1. Run the check
+### 1. Run the check and save the result
 
 ```bash
-SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/privacy-check}"
-"$SKILL_DIR/bin/check.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
+SKILL_DIR="${SKILL_DIR:-$NANOSTACK_STORE/skills/privacy-check}"
+result=$("$SKILL_DIR/bin/check.sh") || exit 1
+artifact=$(printf '%s\n' "$result" | jq -ce '
+  .status = (if (.missing | length) > 0 then "WARN" else "OK" end)
+  | .headline = "Collection signals: \(.signals | length). Missing notes: \(.missing | length)."
+  | {phase:"privacy-check", summary:., context_checkpoint:{summary:.headline}}
+') || exit 1
+"$NANOSTACK_ROOT/bin/save-artifact.sh" privacy-check "$artifact" || exit 1
+printf '%s\n' "$artifact" | jq .summary
 ```
 
 The helper scans the project's source for:
@@ -37,22 +41,13 @@ The helper scans the project's source for:
 - A privacy note: `PRIVACY.md`, a "Privacy" or "Data" section in `README.md`, or `TELEMETRY.md` for telemetry-only cases.
 - Env templates: `.env.example`, `.env.sample`, `.env.template` (allowed by guard) for keys that hint at collection.
 
-The helper **does not read** `.env`, `.env.local`, `.env.production`, or any credential JSON. The bash guard already blocks those.
-
-### 2. Save the artifact
-
-```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-"$NANOSTACK_ROOT/bin/save-artifact.sh" privacy-check \
-  '{"phase":"privacy-check","summary":{"status":"WARN","headline":"...","signals":[...],"missing":["privacy_note"],"next_action":"..."},"context_checkpoint":{"summary":"Privacy check completed."}}'
-```
+The helper **does not read** `.env`, `.env.local`, `.env.production`, or any credential JSON. Guard enforcement depends on the client.
 
 Status rules:
-- `OK` — no collection signals detected, or signals are documented in a privacy note.
-- `WARN` — collection signals detected but no privacy note found, or telemetry without an opt-out path documented.
-- `BLOCKED` — reserved for clearly unsafe patterns (e.g., a credential file added to source). The composer escalates this in `/release-readiness`.
+- `OK`: no collection signals detected, or signals are documented in a privacy note.
+- `WARN`: collection signals detected but no privacy note found.
 
-### 3. Headline
+### 2. Headline
 
 ```
 [privacy-check] WARN: email collection detected, no privacy note.

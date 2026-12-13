@@ -2348,10 +2348,10 @@ jobs:
           if grep -nE '\./examples/custom-skill-template/' \
             examples/custom-skill-template/audit-licenses/SKILL.md.in; then
             echo "FAIL: SKILL.md still references ./examples/custom-skill-template/"
-            echo "      Use a post-copy path like \$HOME/.claude/skills/audit-licenses/bin/audit.sh"
+            echo "      Use the installed \$SKILL_DIR/bin/audit.sh"
             exit 1
           fi
-      - name: SKILL.md tells the user to register the phase before saving
+      - name: SKILL.md checks phase registration before saving
         run: |
           set -e
           if ! grep -qE 'custom_phases.*audit-licenses' \
@@ -2369,7 +2369,7 @@ jobs:
             echo "FAIL: SKILL.md does not define NANOSTACK_ROOT with a default"
             exit 1
           fi
-          if ! grep -qE 'SKILL_DIR=.*HOME' "$f"; then
+          if ! grep -qE 'SKILL_DIR=.*NANOSTACK_STORE' "$f"; then
             echo "FAIL: SKILL.md does not define SKILL_DIR with a default"
             exit 1
           fi
@@ -2396,12 +2396,12 @@ jobs:
             /^```$/ && in_block {
               if (has_inv && uses_root && !defines_root) {
                 printf "FAIL: snippet #%d invokes a helper with $NANOSTACK_ROOT but does not redefine it\n", block_num
-                printf "      Add: NANOSTACK_ROOT=\"${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}\"\n"
+                printf "      Use the saved user installation or an explicit NANOSTACK_ROOT.\n"
                 fail=1
               }
               if (has_inv && uses_skill && !defines_skill) {
                 printf "FAIL: snippet #%d invokes a helper with $SKILL_DIR but does not redefine it\n", block_num
-                printf "      Add: SKILL_DIR=\"${SKILL_DIR:-$HOME/.claude/skills/audit-licenses}\"\n"
+                printf "      Use SKILL_DIR from the resolved store.\n"
                 fail=1
               }
               in_block=0; next
@@ -2409,7 +2409,7 @@ jobs:
             in_block && /\$NANOSTACK_ROOT/ { uses_root=1 }
             in_block && /\$SKILL_DIR/ { uses_skill=1 }
             in_block && /^[[:space:]]*NANOSTACK_ROOT=.*HOME/ { defines_root=1 }
-            in_block && /^[[:space:]]*SKILL_DIR=.*HOME/ { defines_skill=1 }
+            in_block && /^[[:space:]]*SKILL_DIR=.*NANOSTACK_STORE/ { defines_skill=1 }
             in_block && /\/bin\/(resolve|save-artifact|find-artifact|audit)\.sh/ { has_inv=1 }
             END { exit fail }
           ' examples/custom-skill-template/audit-licenses/SKILL.md.in

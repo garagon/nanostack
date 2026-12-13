@@ -26,20 +26,10 @@ The `phase_graph` in `stack.json` puts `release-readiness` directly upstream of 
 
 ## Install in a sandbox
 
-> The install commands below assume Custom Stack Examples PR 2 has merged so each skill has real behavior. Until then, scaffolding works but the helpers print placeholder output. PR 3 wires the runtime end-to-end harness that proves this section.
-
-The Nanostack scaffolder (`bin/create-skill.sh`) reads the source skill via `--from`. Setting an absolute path makes the install work regardless of the sandbox project's cwd. Point `NANOSTACK_ROOT` at your local Nanostack checkout (the directory that contains `bin/create-skill.sh`):
+Run these commands in a sandbox Git project. They read your Nanostack checkout path from setup. For a project-only install, set `NANOSTACK_ROOT` to the absolute path of the checkout first. The `--from` paths point to the templates in that checkout:
 
 ```bash
-# Substitute the path to your Nanostack checkout.
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-STACK_DIR="$NANOSTACK_ROOT/examples/custom-stack-template/compliance-release"
-```
-
-Scaffold the three skills from the absolute stack path:
-
-```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
 STACK_DIR="$NANOSTACK_ROOT/examples/custom-stack-template/compliance-release"
 
 "$NANOSTACK_ROOT/bin/create-skill.sh" license-audit \
@@ -67,8 +57,8 @@ STACK_DIR="$NANOSTACK_ROOT/examples/custom-stack-template/compliance-release"
 Then wire the `phase_graph` so the conductor knows the full topology. Resolve the store path the same way the scaffolder did, by sourcing `bin/lib/store-path.sh`. That gives `$NANOSTACK_STORE` with the same priority order lifecycle scripts use: an explicit `NANOSTACK_STORE` env var first, then the git repo root, then `$HOME/.nanostack/`. Skipping this step would split the install across two stores when a user or harness has `NANOSTACK_STORE` exported.
 
 ```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
 
 jq '.phase_graph = [
   {"name":"think","depends_on":[]},
@@ -88,8 +78,8 @@ jq '.phase_graph = [
 Validate each scaffolded skill against the framework contract:
 
 ```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
 
 "$NANOSTACK_ROOT/bin/check-custom-skill.sh" "$NANOSTACK_STORE/skills/license-audit"
 "$NANOSTACK_ROOT/bin/check-custom-skill.sh" "$NANOSTACK_STORE/skills/privacy-check"
@@ -98,28 +88,28 @@ NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
 
 Each invocation should end with `OK: <name> passed N checks.`. The path resolves through `bin/lib/store-path.sh`, the exact same priority order `bin/create-skill.sh` used to install the skill: explicit `NANOSTACK_STORE` env var, then git repo root's `.nanostack/`, then `$HOME/.nanostack/`.
 
-Restart your agent so it picks up the three new slash commands.
+Nanostack can now resolve the three phases. To expose them in your agent, [link the installed folders in its skills directory](../../custom-skill-template/README.md#use-it-from-your-agent), then start a fresh session.
 
 ## Run the workflow
 
-The skills are read-only and idempotent. Run them in any order; the conductor (and `release-readiness`) reads the latest artifact for each upstream.
+Run `license-audit` and `privacy-check` after the build. Wait for their saved reports and the review, security and QA reports before running `release-readiness`. To inspect the raw helper output from the project root:
 
 ```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
 
 # License + privacy can run in parallel (both are concurrency=read).
 "$NANOSTACK_STORE/skills/license-audit/bin/audit.sh"
 "$NANOSTACK_STORE/skills/privacy-check/bin/check.sh"
 
 # release-readiness composes the upstream artifacts into a status.
-"$NANOSTACK_STORE/skills/release-readiness/bin/summarize.sh"
+NANOSTACK_ROOT="$NANOSTACK_ROOT" "$NANOSTACK_STORE/skills/release-readiness/bin/summarize.sh"
 ```
 
-Each helper saves an artifact via `bin/save-artifact.sh`. The full schedule, including parallelism, comes from the conductor:
+The helpers above only print JSON. The installed skills use `bin/save-artifact.sh` to record the results. Missing evidence produces `BLOCKED`. To inspect the schedule:
 
 ```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
 "$NANOSTACK_ROOT/conductor/bin/sprint.sh" start
 "$NANOSTACK_ROOT/conductor/bin/sprint.sh" batch
 ```
@@ -128,7 +118,7 @@ NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
 
 ## Expected evidence
 
-After running the workflow once, these are the artifacts and outputs you should see; every line is something Codex's spec or PR 3's harness asserts.
+After running the workflow, check the saved evidence:
 
 - `.nanostack/license-audit/<timestamp>.json` exists with `summary.status`, `summary.counts`, `summary.flagged`.
 - `.nanostack/privacy-check/<timestamp>.json` exists with `summary.status`, `summary.signals`, `summary.missing`.
@@ -139,15 +129,15 @@ After running the workflow once, these are the artifacts and outputs you should 
 - `bin/discard-sprint.sh --dry-run` lists the three custom artifacts alongside the core ones.
 - `conductor/bin/sprint.sh batch` schedules `license-audit` and `privacy-check` as `type=read` after `build`, then `release-readiness` after the five upstreams complete, then `ship` after `release-readiness`.
 
-If any of these fails, `release-readiness` is supposed to surface it. That's the entire point of the gate.
+`release-readiness` checks upstream evidence, not the generated journal or analytics.
 
 ## Reset
 
 To remove the stack from a sandbox project (resolves the same store the scaffolder wrote to: explicit `NANOSTACK_STORE` env var, then git repo root, then `$HOME/.nanostack/`):
 
 ```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
 
 rm -rf "$NANOSTACK_STORE/skills/license-audit" \
        "$NANOSTACK_STORE/skills/privacy-check" \
@@ -166,10 +156,10 @@ rm -rf "$NANOSTACK_STORE/license-audit" \
 If you also wired `phase_graph` and want to revert to the canonical default sprint, remove the field:
 
 ```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
 jq 'del(.phase_graph)' "$NANOSTACK_STORE/config.json" > "$NANOSTACK_STORE/config.json.tmp" \
   && mv "$NANOSTACK_STORE/config.json.tmp" "$NANOSTACK_STORE/config.json"
 ```
 
-Restart your agent so it stops surfacing the slash commands.
+Remove any links you created in your agent's skills directory, then restart the session.

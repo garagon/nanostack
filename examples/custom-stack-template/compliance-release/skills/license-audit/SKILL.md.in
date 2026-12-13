@@ -7,46 +7,42 @@ metadata:
   nanostack-estimated-tokens: "200"
 ---
 
-# /license-audit — Dependency License Audit
+# /license-audit: Dependency License Audit
 
-You audit the open-source licenses of this project's dependencies. The point is compliance: some licenses (GPL, AGPL) force the project that uses them to be open-source under the same terms. This skill runs before `/release-readiness` so the gate has license evidence to compose.
-
-This is the `license-audit` skill from the compliance-release stack. PR 2 of the Custom Stack Examples v1 round wires the real behavior; this PR (PR 1) ships the skill structure so the static contract validates.
+Flag unknown and copyleft licenses in direct dependencies for human review. This is an example policy, not a legal conclusion. This skill runs before `/release-readiness` so the gate has license evidence to compose.
 
 ## Process
 
 ### 0. Resolve paths (host-agnostic)
 
-```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/license-audit}"
-```
+Each command may run in a fresh shell. Run commands from the project. Use the trusted checkout named by `NANOSTACK_ROOT` or the user installation saved by setup. Set `NANOSTACK_ROOT` explicitly for a project-only install. Only run helpers from the trusted installed skill; set `SKILL_DIR` if it lives outside the Nanostack store.
 
-Some agents (including Claude Code) execute each tool call in a fresh bash process, so each snippet redefines the env vars it uses.
-
-### 1. Run the audit
+### 1. Run the audit and save the result
 
 ```bash
-SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/license-audit}"
-"$SKILL_DIR/bin/audit.sh"
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
+SKILL_DIR="${SKILL_DIR:-$NANOSTACK_STORE/skills/license-audit}"
+result=$("$SKILL_DIR/bin/audit.sh") || exit 1
+artifact=$(printf '%s\n' "$result" | jq -ce '
+  select(.stack != "none")
+  | .status = (if .counts.strong_copyleft > 0 then "BLOCKED"
+               elif .counts.unknown > 0 then "WARN" else "OK" end)
+  | .headline = "Dependencies: \(.counts.total). GPL/AGPL: \(.counts.strong_copyleft). Unknown: \(.counts.unknown)."
+  | {phase:"license-audit", summary:., context_checkpoint:{summary:.headline}}
+') || exit 1
+"$NANOSTACK_ROOT/bin/save-artifact.sh" license-audit "$artifact" || exit 1
+printf '%s\n' "$artifact" | jq .summary
 ```
 
-The helper detects the project stack (npm, pip, go) from manifest files, classifies each direct dependency's license into a family (permissive, weak copyleft, strong copyleft, unknown), and prints a JSON object with counts and a `flagged` list.
-
-### 2. Save the artifact
-
-```bash
-NANOSTACK_ROOT="${NANOSTACK_ROOT:-$HOME/.claude/skills/nanostack}"
-"$NANOSTACK_ROOT/bin/save-artifact.sh" license-audit \
-  '{"phase":"license-audit","summary":{"status":"OK","headline":"...","counts":{...},"flagged":[]},"context_checkpoint":{"summary":"License audit completed.","key_files":["package.json"]}}'
-```
+The helper detects the project stack (npm, pip, go) from manifest files, classifies each direct dependency's license into a family (permissive, weak copyleft, strong copyleft, unknown), and prints a JSON object with counts and a `flagged` list. If no supported manifest is found, stop without saving a passing result.
 
 Status rules:
-- `OK` — every direct dependency has a known permissive or weak-copyleft license.
-- `WARN` — at least one license is `unknown`. The composer in `/release-readiness` rolls this up.
-- `BLOCKED` — at least one direct dependency is GPL or AGPL.
+- `OK`: every direct dependency has a known permissive or weak-copyleft license.
+- `WARN`: at least one license is `unknown`. The composer in `/release-readiness` rolls this up.
+- `BLOCKED`: at least one direct dependency is GPL or AGPL.
 
-### 3. Headline
+### 2. Headline
 
 ```
 [license-audit] OK: 12 deps scanned, 0 GPL/AGPL flagged.
