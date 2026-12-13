@@ -153,6 +153,16 @@ cell_templates_and_project() {
 }
 
 cell_stdin_json() {
+  local rc=0
+  printf '%s\n' '{"hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":".env"}}' \
+    | bash "$CHECK_WRITE" >"$WORK/out" 2>"$WORK/err" || rc=$?
+  nh_assert_eq "PreToolUse sends a blocking exit to Claude" 2 "$rc"
+  nh_assert_file_contains "Claude sees the reason on stderr" "$WORK/err" "BLOCKED [W-001]"
+  rc=0
+  printf '%s\n' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"README.md"}}' \
+    | bash "$CHECK_WRITE" >/dev/null 2>&1 || rc=$?
+  nh_assert_eq "PreToolUse allows ordinary project paths" 0 "$rc"
+
   # JSON input path (Claude Code PreToolUse contract).
   if echo '{"tool_name":"Write","tool_input":{"file_path":".env"}}' \
     | bash "$CHECK_WRITE" >/dev/null 2>&1; then

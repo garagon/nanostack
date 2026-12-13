@@ -143,7 +143,7 @@
         "bash",
         "jq"
       ],
-      "expected_checks": 120,
+      "expected_checks": 124,
       "timeout_minutes": 3,
       "workflow": ".github/workflows/lint.yml",
       "job": "guard-regression"
@@ -160,7 +160,7 @@
         "bash",
         "jq"
       ],
-      "expected_checks": 69,
+      "expected_checks": 72,
       "timeout_minutes": 3,
       "workflow": ".github/workflows/lint.yml",
       "job": "write-guard-regression"

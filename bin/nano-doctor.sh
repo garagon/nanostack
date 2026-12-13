@@ -493,8 +493,8 @@ if $FIX_MODE && command -v jq >/dev/null 2>&1; then
     if [ "$_need_bash" -eq 1 ] || [ "$_need_write" -eq 1 ]; then
       _backup="$_local_settings.$(date +%Y%m%d-%H%M%S).bak"
       if cp "$_local_settings" "$_backup" 2>/dev/null; then
-        _bashcmd="$HOME/.claude/skills/nanostack/guard/bin/check-dangerous.sh"
-        _writecmd="$HOME/.claude/skills/nanostack/guard/bin/check-write.sh"
+        _bashcmd=$(printf '%q' "$NANO_SKILL_DIR/guard/bin/check-dangerous.sh")
+        _writecmd=$(printf '%q' "$NANO_SKILL_DIR/guard/bin/check-write.sh")
         _tmp="$_local_settings.tmp.$$"
         if jq \
             --arg bashcmd "$_bashcmd" \

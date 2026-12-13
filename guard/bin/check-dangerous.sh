@@ -19,12 +19,26 @@
 #
 # Called by the PreToolUse hook on Bash commands (Claude Code hosts the
 # hook directly; other adapters install per their host docs).
-# Exit 0 = safe/warn, Exit 1 = blocked.
+# Exit 0 = safe/warn. Deny with 1 for the CLI or 2 + stderr for Claude.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 RULES_FILE="$SCRIPT_DIR/rules.json"
 CMD="${1:-$(cat)}"
+
+# A hook sends an event, not a shell command. Only inspect the command
+# field: the other fields can contain unrelated paths and user text.
+deny_code=1
+if [ "$#" -eq 0 ] && [[ "$CMD" == *'"PreToolUse"'* ]]; then
+  if hook_cmd=$(printf '%s' "$CMD" | jq -er '
+    select(.hook_event_name == "PreToolUse" and .tool_name == "Bash")
+    | .tool_input.command | strings
+  ' 2>/dev/null); then
+    CMD="$hook_cmd"
+    deny_code=2
+    exec 1>&2
+  fi
+fi
 
 # Resolve the nanostack root and store-path helper up front so every
 # downstream tier (block, warn, audit trail) sees a consistent view.
@@ -136,7 +150,7 @@ if [ -n "$BLOCK_COMBINED" ] && printf '%s\n' "$BLOCK_INPUT" | grep -qiE -- "$BLO
       echo ""
       echo "Safer alternative: $ALT"
       audit_trail_append blocked "$ID"
-      exit 1
+      exit "$deny_code"
     fi
     BLOCK_IDX=$((BLOCK_IDX + 1))
   done <<< "$BLOCK_PATTERNS"
@@ -1218,7 +1232,7 @@ EOF
           echo "Action: report this as a finding instead of auto-fixing. The current phase is read-only to prevent race conditions when multiple agents run in parallel."
           echo "Bypass: complete the current phase first (\`bin/session.sh phase-complete $CURRENT_PHASE\`), or end the session if you're not in a sprint."
           audit_trail_append blocked "PHASE-RO"
-          exit 1
+          exit "$deny_code"
         fi
       fi
     fi
@@ -1234,7 +1248,7 @@ PHASE_GATE="$(dirname "$0")/phase-gate.sh"
 if [ "$IS_ALLOWLISTED" != true ] && [ -x "$PHASE_GATE" ]; then
   GATE_OUTPUT=$("$PHASE_GATE" "$CMD" 2>&1) || {
     echo "$GATE_OUTPUT"
-    exit 1
+    exit "$deny_code"
   }
   # Print warnings (exit 0 with output = advisory)
   [ -n "$GATE_OUTPUT" ] && echo "$GATE_OUTPUT"
@@ -1284,7 +1298,7 @@ if [ "$IS_ALLOWLISTED" != true ] && [ "$BUDGET_MGMT" != true ] && [ -z "${NANOST
   if [ -x "$BUDGET_GATE" ]; then
     BGATE_OUTPUT=$("$BUDGET_GATE" 2>&1) || {
       echo "$BGATE_OUTPUT"
-      exit 1
+      exit "$deny_code"
     }
   fi
 fi

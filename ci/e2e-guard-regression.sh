@@ -259,6 +259,20 @@ cell_download_to_shell() {
   run_case 0 'bash deploy.sh'
 }
 
+cell_pre_tool_use() {
+  local event='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cat .env"}}'
+  local harmless='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status","description":"Check before cat .env"}}'
+  local rc=0
+  (cd "$WORK" && "$CHECK_DANGEROUS" <<< "$event") >"$WORK/out" 2>"$WORK/err" || rc=$?
+  nh_assert_eq "PreToolUse sends a blocking exit to Claude" 2 "$rc"
+  nh_assert_file_contains "Claude sees the reason on stderr" "$WORK/err" "BLOCKED ["
+  nh_assert_file_not_contains "only command text reaches the message" "$WORK/err" "tool_input"
+  rc=0
+  (cd "$WORK" && "$CHECK_DANGEROUS" <<< "$harmless") >/dev/null 2>&1 || rc=$?
+  nh_assert_eq "Bash description is not an executable command" 0 "$rc"
+}
+
+nh_cell pre-tool-use cell_pre_tool_use
 nh_cell block-and-allow cell_block_and_allow
 nh_cell credential-json cell_credential_json
 nh_cell interpreter-reads cell_interpreter_reads

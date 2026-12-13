@@ -16,7 +16,8 @@
 #
 # Exit codes:
 #   0  = allow
-#   1  = block (path matches deny pattern)
+#   1  = direct CLI block
+#   2  = Claude PreToolUse block (message on stderr)
 #
 # Philosophy: narrow denylist, not broad allowlist. Coding agents need
 # to write code freely within the project. The goal is to keep them
@@ -28,7 +29,8 @@ set -u
 # ─── Extract file path ─────────────────────────────────────────────────
 
 INPUT="${1:-}"
-if [ -z "$INPUT" ] && [ -p /dev/stdin ]; then
+deny_code=1
+if [ -z "$INPUT" ] && [ ! -t 0 ]; then
   INPUT=$(cat)
 fi
 
@@ -38,6 +40,9 @@ if [ -n "$INPUT" ]; then
   # whole input as the path (supports both the hook contract and direct
   # invocation from tests or CI).
   if printf '%s' "$INPUT" | jq -e . >/dev/null 2>&1; then
+    if [ "$#" -eq 0 ] && printf '%s' "$INPUT" | jq -e '.hook_event_name == "PreToolUse"' >/dev/null 2>&1; then
+      deny_code=2
+    fi
     FILE_PATH=$(printf '%s' "$INPUT" | jq -r '
       .tool_input.file_path
       // .tool_input.notebook_path
@@ -98,7 +103,7 @@ in parallel (/conductor runs the read phases as one parallel batch).
 Bypass: complete the current phase first (\`bin/session.sh phase-complete $CW_PHASE\`),
 or end the session if you're not in a sprint.
 EOF
-          exit 1
+          exit "$deny_code"
         fi
       fi
     fi
@@ -347,7 +352,7 @@ tell the agent to write to a non-protected path.
 
 See SECURITY.md "Permission model" for the full list.
 EOF
-  exit 1
+  exit "$deny_code"
 fi
 
 # Allowed. Write/Edit tool proceeds normally.
