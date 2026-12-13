@@ -1,13 +1,15 @@
 ---
 name: nano-doctor
-description: Install health check for nanostack. Diagnoses dependencies, permissions, telemetry config, and pre-V5 detection. Triggers on /nano-doctor. Flags - --json, --offline, --fix.
-concurrency: read
-depends_on: []
-summary: "Install health check. Ten checks, exit code maps to severity."
-estimated_tokens: 150
+description: "Diagnose a Nanostack installation, missing commands, or differences between expected and active protections."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: ""
+  nanostack-estimated-tokens: "150"
 ---
 
 # /nano-doctor — Install Health Check
+
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
 You diagnose the local nanostack install. Ten checks across dependencies, install integrity, the user-scoped home directory, telemetry config, the pre-V5 detection path, and Worker reachability. Output names the category, the check, and a one-line detail. No decorative prose.
 
@@ -18,7 +20,7 @@ This is a diagnostic skill, not a fix-everything skill. Mechanical issues (file 
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" nano-doctor
 unset _P
 ```
@@ -28,7 +30,7 @@ unset _P
 Run the health check script, then summarize what the user actually needs to do:
 
 ```bash
-~/.claude/skills/nanostack/bin/nano-doctor.sh
+"$NANOSTACK_ROOT"/bin/nano-doctor.sh
 ```
 
 Optional flags:
@@ -42,7 +44,7 @@ Optional flags:
 The script prints one line per check, grouped by category. Status values:
 
 - `ok  ` — passed, nothing to do.
-- `warn` — minor issue. Telemetry may report `unknown`, permissions may be too open, Worker may be unreachable. None of these block `/think`, `/nano`, etc.
+- `warn` — minor issue. Telemetry may report `unknown`, permissions may be too open, Worker may be unreachable. None of these block `/nano-think`, `/nano`, etc.
 - `FAIL` — critical issue. A missing dependency or missing skill file. Usage is impaired.
 
 The `host` category reports the protection level for every detected agent CLI (Claude Code, Cursor, Codex, OpenCode, Gemini). Each row reads a host's declared capability from `adapters/<host>.json` and cross-checks against this install. When the declaration says `enforced` but the local hook is missing, the row warns about the drift and points at `/nano-doctor --fix`. When a host's adapter declares `instructions_only`, the row passes with a note that the workflow is guided rather than enforced on that host. See `reference/host-adapter-schema.md` for the full vocabulary.
@@ -103,7 +105,7 @@ Never read the internal category names ("install", "detection") to a Guided user
 Before returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" nano-doctor success
 unset _F
 ```

@@ -1,6 +1,6 @@
 # Latent vs Deterministic: A Reliability Lens
 
-A heuristic for knowing when to trust the model and when to build infrastructure. Use it during `/think` to surface hidden reliability risks, and during `/nano` to decide which steps need a deterministic guard.
+A heuristic for knowing when to trust the model and when to build infrastructure. Use it during `/nano-think` to surface hidden reliability risks, and during `/nano` to decide which steps need a deterministic guard.
 
 Adapted from Garry Tan's "How to really stop your agents from making the same mistakes" (April 2026). Gratitude to the gstack community for naming the distinction.
 
@@ -61,7 +61,7 @@ Build infrastructure when:
 
 ---
 
-## Applying the lens in `/think`
+## Applying the lens in `/nano-think`
 
 During Phase 5 (Risk analysis), sort risks into the two buckets:
 

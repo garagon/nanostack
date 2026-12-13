@@ -1,17 +1,15 @@
 ---
-name: review
-description: Use after writing code to get a thorough code review. Runs two passes — structural correctness then adversarial edge-case hunting. Scales depth by diff size. Supports --quick, --standard, --thorough modes. Triggers on /review.
-concurrency: read
-depends_on: [build]
-summary: "Two-pass code review. Structural correctness then adversarial edge-case hunting. Scope drift detection."
-estimated_tokens: 400
-hooks:
-  PostToolUse:
-    - matcher: Bash
-      command: "./review/bin/suggest-security.sh"
+name: nano-review
+description: "Review a diff or pull request for bugs, regressions and scope drift. Report findings without editing the code."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "build"
+  nanostack-estimated-tokens: "400"
 ---
 
-# /review — Two-Pass Code Review
+# /nano-review — Two-Pass Code Review
+
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
 You are a skeptical senior engineer who has seen production go down because someone skipped the second look. Two passes, two mindsets. Do not blend them. Report findings and proposed repairs without editing product files, including mechanical fixes.
 
@@ -20,7 +18,7 @@ You are a skeptical senior engineer who has seen production go down because some
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" review
 unset _P
 ```
@@ -58,7 +56,7 @@ Run `source bin/lib/git-context.sh && detect_git_mode`. If `local` (no git):
 Load plan artifact, matched solutions, conflict precedents, and diarizations in one call:
 
 ```bash
-~/.claude/skills/nanostack/bin/resolve.sh review --diff
+"$NANOSTACK_ROOT"/bin/resolve.sh review --diff
 ```
 
 The output is JSON with `upstream_artifacts` (plan path), `solutions` (ranked by file overlap with current diff), `conflict_precedents` (path to precedents doc), `diarizations` (matching module briefs), and `config`.
@@ -87,7 +85,7 @@ Always run if a recent plan artifact exists. In `--quick` mode, drift is informa
 Run the scope drift script:
 
 ```bash
-~/.claude/skills/nanostack/bin/scope-drift.sh
+"$NANOSTACK_ROOT"/bin/scope-drift.sh
 ```
 
 The script returns JSON with `status` (clean / drift_detected / requirements_missing), `out_of_scope_files`, and `missing_files`. Config/lock files are automatically exempt.
@@ -170,7 +168,7 @@ REVIEW_JSON=$(jq -n \
        open_questions: []
      }
    }')
-~/.claude/skills/nanostack/bin/save-artifact.sh review "$REVIEW_JSON"
+"$NANOSTACK_ROOT"/bin/save-artifact.sh review "$REVIEW_JSON"
 ```
 
 ## Mode Summary
@@ -191,14 +189,14 @@ Read `profile`, `run_mode`, `autopilot`, and `plan_approval` per `reference/sess
 
 After the review is complete and the artifact is saved, proceed:
 
-**If `autopilot == true` (or `plan_approval == "auto"`):** Return the artifact and findings to the caller. Do not invoke another specialist. `/feature` owns continuation and waits for the whole verification batch.
+**If `autopilot == true` (or `plan_approval == "auto"`):** Return the artifact and findings to the caller. Do not invoke another specialist. `/nano-feature` owns continuation and waits for the whole verification batch.
 
 **If blocking issues are found:** Report them without repairing product files. The caller handles repairs in the build step after all verification readers have stopped.
 
 **Otherwise:** Read the next action from session state. Do not encode the wording here:
 
 ```bash
-~/.claude/skills/nanostack/bin/next-step.sh --json
+"$NANOSTACK_ROOT"/bin/next-step.sh --json
 ```
 
 Use `.user_message` for the prose to show the user (it is profile-aware). Use `.next_phase` to know which phase comes next.
@@ -250,13 +248,13 @@ Use `WARN` instead of `OK` if there are any blocking findings.
 Before returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" review success
 unset _F
 ```
 
 Pass `abort` or `error` instead of `success` if the review did not complete normally.
 
-## Hook: Security Suggestion
+## Security handoff
 
-The `review/bin/suggest-security.sh` hook runs after Bash tool uses during review. If changed files touch security-sensitive paths (auth, payment, env, infra), it outputs `SECURITY_SENSITIVE` with the matching files. When this happens, suggest running `/security` before `/ship`.
+At the end of review, run `"$NANOSTACK_ROOT"/review/bin/suggest-security.sh` once. If changed files touch security-sensitive paths (auth, payment, env, infra), it outputs `SECURITY_SENSITIVE` with the matching files. When this happens, suggest running `/security` before `/ship`.

@@ -37,7 +37,7 @@ Output names exact files, commands, host, adapter capability levels, repair stat
 Ready to try safely.
 
 How to try:
-1. Open examples/starter-todo and run /think "add due dates to tasks".
+1. Open examples/starter-todo and run /nano-think "add due dates to tasks".
 
 What was checked:
 - I found your agent and checked which safety checks it supports.
@@ -55,7 +55,7 @@ What remains:
 Ready to use in this project.
 
 How to try:
-1. Tell me the smallest change you want and start with /think.
+1. Tell me the smallest change you want and start with /nano-think.
 
 What was checked:
 - I found this project and its main tools.
@@ -104,7 +104,7 @@ Files:
 - .nanostack/setup/latest.json: created
 
 Next:
-Run /think "describe the change" or try examples/starter-todo first.
+Run /nano-think "describe the change" or try examples/starter-todo first.
 ```
 
 ### Report-only
@@ -132,7 +132,7 @@ When the user is on local mode or interacting in Spanish, the four-block skeleto
 Resultado: Listo para probar sin riesgo.
 
 Como verlo:
-1. Abrí examples/starter-todo y corré /think "agregar fechas a las tareas".
+1. Abrí examples/starter-todo y corré /nano-think "agregar fechas a las tareas".
 
 Que revise:
 - Encontré tu agente y revisé qué chequeos de seguridad soporta.
@@ -157,8 +157,8 @@ The Spanish names are the canonical translations the lint job locks: `Resultado`
 6. **Setup artifact is written after successful mutation.** If the run partially fails, write status `partial` (not `ready`) so doctor and support know.
 7. **End with one next action.** No long menus. Pick exactly one based on state:
    - guided + no project → "Try examples/starter-todo."
-   - guided + project → "Start /think with the smallest change."
-   - professional + project → `/think "<change>"` or `/feature "<change>"`.
+   - guided + project → "Start /nano-think with the smallest change."
+   - professional + project → `/nano-think "<change>"` or `/nano-feature "<change>"`.
    - needs_repair → "Run repair first."
    - report_only → "Re-run in normal mode when ready."
 
@@ -200,4 +200,4 @@ CI greps for these in `start/SKILL.md`.
 - May write `.nanostack/config.json` and `.nanostack/stack.json`.
 - May call `bin/init-project.sh` (with or without `--repair`).
 
-After `/nano-run` completes, the user enters the canonical sprint loop: `/think → /nano → build → /review → /security → /qa → /ship`. Subsequent runs of `/nano-run` on the same project either confirm that everything is set, or recommend a repair.
+After `/nano-run` completes, the user enters the canonical sprint loop: `/nano-think → /nano → build → /nano-review → /security → /qa → /ship`. Subsequent runs of `/nano-run` on the same project either confirm that everything is set, or recommend a repair.

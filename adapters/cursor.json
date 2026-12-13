@@ -1,15 +1,15 @@
 {
   "host": "cursor",
   "schema_version": "1",
-  "last_verified": "2026-12-13",
+  "last_verified": "2026-12-12",
   "verification": {
     "method": "manual",
-    "evidence": "An isolated setup --host cursor generated .cursor/rules/nanostack.md with the actual checkout path and the skill names. No pre-action hooks installed. Filesystem check only; editor discovery and model-driven execution were not tested."
+    "evidence": "Isolated setup --host cursor installed all 13 readable SKILL.md files in the shared user skill directory. No project rule or pre-action hook is written. Filesystem check only; editor discovery and model-driven execution were not tested."
   },
-  "skill_discovery": "rules_file",
+  "skill_discovery": "native",
   "bash_guard": "instructions_only",
   "write_guard": "instructions_only",
   "phase_gate": "instructions_only",
-  "install_target": ".cursor/rules/nanostack.md",
+  "install_target": "~/.agents/skills/<name>/",
   "doctor_checks": ["commands"]
 }

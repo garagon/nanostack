@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# nanostack setup — register skills with Claude Code / Codex / Kiro
-# No build step required. No runtime dependencies.
+# Register the portable catalog for the selected coding agents.
+# Requires Bash and jq.
 #
 # Install:
 #   git clone https://github.com/garagon/nanostack.git ~/.claude/skills/nanostack
@@ -17,18 +17,16 @@ set -e
 
 NANOSTACK_DIR="$(cd "$(dirname "$0")" && pwd)"
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd -P)"
-SKILLS_DIR="$(dirname "$NANOSTACK_DIR")"
-SKILLS=(think nano review qa security ship guard conductor compound feature nano-run nano-help)
-
-# Map skill name to directory (when they differ)
-skill_dir() {
-  case "$1" in
-    nano) echo "plan" ;;
-    nano-run) echo "start" ;;
-    nano-help) echo "help" ;;
-    *) echo "$1" ;;
-  esac
-}
+# Use the curated public catalog for every installation method.
+SKILLS_DIR="$HOME/.claude/skills"
+case "$NANOSTACK_DIR" in
+  */.claude/skills/nanostack) SKILLS_DIR="$(dirname "$NANOSTACK_DIR")" ;;
+esac
+SKILLS=()
+for skill in "$SOURCE_DIR"/skills/*; do
+  [ -f "$skill/SKILL.md" ] || { echo "Invalid skill: $skill" >&2; exit 1; }
+  SKILLS+=("${skill##*/}")
+done
 
 # Accept only skill public names that are valid command identifiers:
 # lowercase letter first, then lowercase letters, digits, or hyphens,
@@ -40,8 +38,8 @@ skill_dir() {
 # user input into a path delete or a sed command).
 is_valid_skill_name() {
   local name="$1"
-  [ -n "$name" ] || return 1
-  printf '%s' "$name" | LC_ALL=C grep -qE '^[a-z][a-z0-9-]{0,39}$'
+  local LC_ALL=C
+  [[ "$name" =~ ^[a-z][a-z0-9-]{0,39}$ && "$name" != *--* && "$name" != *- ]]
 }
 
 # Walk the current RENAMES string (comma-separated old=new pairs) and
@@ -52,9 +50,11 @@ validate_renames() {
   local source="${1:-cli}"
   [ -z "$RENAMES" ] && return 0
   local pair old new
+  RENAME_PAIRS=""
   # Split on commas without touching existing whitespace semantics.
   local OIFS="$IFS"
   IFS=','
+  local seen=" "
   # shellcheck disable=SC2086
   set -f
   for pair in $RENAMES; do
@@ -62,7 +62,7 @@ validate_renames() {
     IFS="$OIFS"
     # Trim surrounding whitespace only.
     pair="${pair# }"; pair="${pair% }"
-    [ -z "$pair" ] && continue
+    [ -z "$pair" ] && { echo "Empty rename entry" >&2; exit 1; }
     case "$pair" in
       *=*) ;;
       *)
@@ -71,29 +71,32 @@ validate_renames() {
     esac
     old="${pair%%=*}"
     new="${pair#*=}"
-    if ! is_valid_skill_name "$old"; then
+    case "$old" in think|feature|review) old="nano-$old" ;; esac
+    if ! is_valid_skill_name "$old" || [ ! -f "$SOURCE_DIR/skills/$old/SKILL.md" ]; then
       echo "ERROR: invalid source skill name '$old' from $source (allowed: [a-z][a-z0-9-]{0,39})" >&2
       exit 1
     fi
-    if ! is_valid_skill_name "$new"; then
+    if [[ "$seen" == *" $old "* ]]; then echo "Duplicate rename: $old" >&2; exit 1; fi
+    seen="$seen$old "
+    if ! is_valid_skill_name "$new" || [ "$new" = nanostack ]; then
       echo "ERROR: invalid rename target '$new' from $source (allowed: [a-z][a-z0-9-]{0,39})" >&2
       exit 1
     fi
+    RENAME_PAIRS="${RENAME_PAIRS}${RENAME_PAIRS:+ }$old=$new"
     IFS=','
   done
   set +f
   IFS="$OIFS"
 }
 
-# sed -i portability (BSD vs GNU)
-if sed --version >/dev/null 2>&1; then
-  sed_inplace() { sed -i "$@"; }
-else
-  sed_inplace() { sed -i '' "$@"; }
-fi
-
 # ─── Parse flags ──────────────────────────────────────────────
-HOST="claude"
+# The previous upgrade script calls ./setup with no host after pulling.
+# Reuse only this checkout's saved choices, never infer Claude on upgrade.
+HOST=claude
+if [ -f "$HOME/.nanostack/setup.json" ] &&
+    jq -e --arg src "$SOURCE_DIR" '.source == $src' "$HOME/.nanostack/setup.json" >/dev/null; then
+  HOST=configured
+fi
 LOCAL_INSTALL=0
 RENAMES=""
 VERBOSE=0
@@ -111,11 +114,12 @@ while [ $# -gt 0 ]; do
 Usage: ./setup [OPTIONS]
 
 Options:
-  --host <agent>    Target: claude (default), codex, cursor, opencode, gemini, auto
+  --host <agent>    Target: claude (first install), codex, cursor, opencode, gemini, auto
+  --host configured Refresh the last saved global installation without redetecting clients
   --local           Install to .claude/skills/ in current working directory
-  --rename <map>    Rename skills to avoid collisions (comma-separated old=new pairs)
+  --rename <map>    Rename skills for the saved clients (comma-separated old=new pairs)
   --rename reset    Restore all skills to their original names
-  --list            Show installed skills and their current names
+  --list            Show catalog skills and configured aliases
   --verbose, -v     Show the full skill list and workflow line after install
   --help            Show this help
 
@@ -124,6 +128,9 @@ Install methods:
   git clone https://github.com/garagon/nanostack.git ~/.claude/skills/nanostack
   cd ~/.claude/skills/nanostack && ./setup
 
+  # Repeat an installation with the saved clients
+  ./setup
+
   # Per-repo
   ./setup --local
 
@@ -131,7 +138,7 @@ Install methods:
   ./setup --host auto
 
   # Rename skills that collide with other tools
-  ./setup --rename "review=nano-review,security=nano-security"
+  ./setup --rename "nano-review=team-review,security=team-security"
 
   # See current skill names
   ./setup --list
@@ -141,88 +148,44 @@ Install methods:
 HELP
       exit 0
       ;;
-    *) shift ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
 
-# Handle --list (show skills and exit)
-if [ "${LIST_SKILLS:-0}" -eq 1 ]; then
-  echo "Nanostack Skills"
-  echo "================"
-  # Load saved renames
-  if [ -f "$HOME/.nanostack/setup.json" ]; then
-    saved=$(jq -r '.renames // {} | to_entries[] | "\(.key)=\(.value)"' "$HOME/.nanostack/setup.json" 2>/dev/null | tr '\n' ' ')
-  fi
-  for skill in "${SKILLS[@]}"; do
-    renamed=""
-    for pair in $saved; do
-      old="${pair%%=*}"
-      new="${pair#*=}"
-      if [ "$old" = "$skill" ]; then
-        renamed="$new"
-        break
-      fi
-    done
-    if [ -n "$renamed" ]; then
-      echo "  /$renamed (original: /$skill)"
-    else
-      echo "  /$skill"
-    fi
-  done
-  echo ""
-  echo "To rename: ./setup --rename \"review=nano-review\""
-  echo "To reset:  ./setup --rename reset"
-  exit 0
-fi
-
-# Handle --rename reset
-if [ "$RENAMES" = "reset" ]; then
-  RENAMES=""
-  if [ -f "$HOME/.nanostack/setup.json" ]; then
-    jq '.renames = {}' "$HOME/.nanostack/setup.json" > "$HOME/.nanostack/setup.json.tmp" && \
-      mv "$HOME/.nanostack/setup.json.tmp" "$HOME/.nanostack/setup.json"
-  fi
-  echo "Renames cleared. Running setup with original names..."
-  echo ""
-fi
-
 case "$HOST" in
-  claude|codex|cursor|opencode|gemini|auto) ;;
+  claude|codex|cursor|opencode|gemini|auto|configured) ;;
   *) echo "Unknown --host: $HOST (expected claude, codex, cursor, opencode, gemini, or auto)" >&2; exit 1 ;;
 esac
 
-# --local override
+CONFIG_DIR="$HOME/.nanostack"
+# --local must not alter a user-wide installation or its aliases.
 if [ "$LOCAL_INSTALL" -eq 1 ]; then
   SKILLS_DIR="$(pwd)/.claude/skills"
-  mkdir -p "$SKILLS_DIR"
+  CONFIG_DIR="$(pwd)/.nanostack"
   NANOSTACK_LOCAL="$SKILLS_DIR/nanostack"
-  if [ ! -e "$NANOSTACK_LOCAL" ]; then
-    ln -snf "$SOURCE_DIR" "$NANOSTACK_LOCAL"
-    echo "Linked $NANOSTACK_LOCAL → $SOURCE_DIR"
-  fi
   HOST="claude"
 fi
 
 # ─── Rename map ──────────────────────────────────────────────
-# Parse --rename "review=ns-review,security=ns-sec" into a lookup.
+# Parse --rename "nano-review=team-review,security=team-security" into a lookup.
 # Renames persist in ~/.nanostack/setup.json so upgrade.sh reapplies them.
 # Uses a flat string "old=new old2=new2" for bash 3 compatibility (macOS).
 RENAME_PAIRS=""
 
-if [ -z "$RENAMES" ]; then
+if [ "$RENAMES" = reset ]; then
+  RENAMES=""
+elif [ -z "$RENAMES" ]; then
   # Load saved renames from previous setup
-  if [ -f "$HOME/.nanostack/setup.json" ]; then
-    saved_renames=$(jq -r '.renames // {} | to_entries[] | "\(.key)=\(.value)"' "$HOME/.nanostack/setup.json" 2>/dev/null | tr '\n' ',')
-    RENAMES="${saved_renames%,}"
-    validate_renames "$HOME/.nanostack/setup.json"
+  if [ -f "$CONFIG_DIR/setup.json" ]; then
+    RENAMES=$(jq -er '(.renames // {}) | to_entries | map("\(.key)=\(.value)") | join(",")' "$CONFIG_DIR/setup.json") || {
+      echo "Cannot read aliases from $CONFIG_DIR/setup.json. Inspect it before running setup." >&2
+      exit 1
+    }
+    validate_renames "$CONFIG_DIR/setup.json"
   fi
 else
   # Passed via --rename on the command line.
   validate_renames "--rename flag"
-fi
-
-if [ -n "$RENAMES" ]; then
-  RENAME_PAIRS=$(echo "$RENAMES" | tr ',' ' ')
 fi
 
 # Get the public name for a skill (after renames)
@@ -239,56 +202,150 @@ skill_public_name() {
   echo "$skill"
 }
 
-# Install a renamed skill: copy SKILL.md with updated name in frontmatter
-install_renamed_skill() {
-  local skill="$1"
-  local public_name="$2"
-  local target_dir="$3"
-  local dir
-  dir=$(skill_dir "$skill")
+if [ "${LIST_SKILLS:-0}" -eq 1 ]; then
+  echo "Nanostack Skills"
+  for skill in "${SKILLS[@]}"; do
+    name=$(skill_public_name "$skill")
+    if [ "$name" = "$skill" ]; then echo "  /$skill"; else echo "  /$name (original: /$skill)"; fi
+  done
+  echo "To rename: ./setup --rename nano-review=team-review"
+  echo "To reset:  ./setup --rename reset"
+  exit 0
+fi
 
-  # Defense in depth: callers already validate but this function is exposed
-  # as an API for future callers, so re-check.
-  if ! is_valid_skill_name "$skill" || ! is_valid_skill_name "$public_name"; then
-    echo "ERROR: install_renamed_skill refused '$skill' -> '$public_name'" >&2
+# Only replace links from this checkout. A common command such as /review
+# may already belong to another project, even on a first install.
+check_target() {
+  local target="$1" src="$2"
+  if [ -n "$src" ] && [ -L "$target" ] && [ "$target" -ef "$src" ]; then return; fi
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    echo "Already in use: $target. Keep it and use --rename, or move it before setup." >&2
     return 1
   fi
+}
 
-  mkdir -p "$target_dir/$public_name"
+# A renamed skill needs its own declaration and prompt. Only refresh
+# generated files when a marker links back to this exact source.
+owned_alias() {
+  [ -d "$1" ] && [ ! -L "$1" ] && [ -f "$1/.nanostack-source" ] &&
+    [ "$(cat "$1/.nanostack-source")" = "$2" ] && [ ! -L "$1/agents" ]
+}
 
-  # Use sed with a controlled delimiter. public_name has already been
-  # constrained to [a-z0-9-] so it cannot inject sed metacharacters, but
-  # the explicit delimiter keeps this robust if the regex is ever loosened.
-  sed "s|^name: .*|name: $public_name|" "$SOURCE_DIR/$dir/SKILL.md" > "$target_dir/$public_name/SKILL.md"
-
-  # Symlink everything else (references, templates, bin, etc.)
-  for item in "$SOURCE_DIR/$dir"/*; do
-    local basename
-    basename=$(basename "$item")
-    [ "$basename" = "SKILL.md" ] && continue
-    ln -snf "$item" "$target_dir/$public_name/$basename" 2>/dev/null || true
+install_alias() {
+  local src="$1" alias="$2" name="$3" out="$4" item tmp
+  if ! owned_alias "$out" "$src"; then
+    mkdir "$out"
+    printf '%s\n' "$src" > "$out/.nanostack-source"
+  fi
+  mkdir -p "$out/agents"
+  tmp=$(mktemp "$out/.skill.XXXXXXXX")
+  sed "2s|^name: .*|name: $alias|" "$src/SKILL.md" > "$tmp"
+  mv "$tmp" "$out/SKILL.md"
+  tmp=$(mktemp "$out/agents/.prompt.XXXXXXXX")
+  sed -e "s|display_name: \"$name\"|display_name: \"$alias\"|" \
+      -e "s|Use \$$name to |Use \$$alias to |" \
+      "$src/agents/openai.yaml" > "$tmp"
+  mv "$tmp" "$out/agents/openai.yaml"
+  for item in "$src"/*; do
+    case "${item##*/}" in SKILL.md|agents) continue ;; esac
+    if [ ! -e "$out/${item##*/}" ]; then ln -s "$item" "$out/${item##*/}"; fi
   done
 }
 
-# Return 0 if $1 resolves to a path under $2 (after following symlinks
-# and normalising .. / .), 1 otherwise. Used as a guard before rm -rf
-# on any path derived from user input. realpath is GNU/BSD-portable
-# enough for the platforms nanostack targets; when it is missing the
-# guard refuses rather than fall back to the unresolved path.
-path_is_under() {
-  local target="$1" root="$2"
-  [ -n "$target" ] && [ -n "$root" ] || return 1
-  local real_target real_root
-  if ! real_target=$(cd "$(dirname "$target")" 2>/dev/null && pwd -P)/$(basename "$target"); then
-    return 1
-  fi
-  if ! real_root=$(cd "$root" 2>/dev/null && pwd -P); then
-    return 1
-  fi
-  case "$real_target" in
-    "$real_root"|"$real_root"/*) return 0 ;;
-    *) return 1 ;;
+# Old Claude aliases were directories, not links. Only migrate a saved
+# alias if its generated declaration and links still match this checkout.
+legacy_alias() {
+  local target="$1" skill="$2" alias="$3" old dir rev item base linked=0
+  [ -d "$target" ] && [ ! -L "$target" ] && [ -f "$CONFIG_DIR/setup.json" ] || return 1
+  [ -f "$target/SKILL.md" ] && [ ! -L "$target/SKILL.md" ] || return 1
+  case "$skill" in
+    nano-think|nano-feature|nano-review) old="${skill#nano-}" ;;
+    *) old="$skill" ;;
   esac
+  [ "$old" != "$alias" ] || return 1
+  rev=$(jq -er --arg src "$SOURCE_DIR" --arg old "$old" --arg alias "$alias" \
+    'select(.source == $src and .renames[$old] == $alias) | .version | strings' \
+    "$CONFIG_DIR/setup.json") || return 1
+  [[ "$rev" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || return 1
+  dir=$(cd "$SOURCE_DIR/skills/$skill" && pwd -P) || return 1
+  for item in "$target"/* "$target"/.[!.]* "$target"/..?*; do
+    [ -e "$item" ] || [ -L "$item" ] || continue
+    base=${item##*/}
+    [ "$base" != SKILL.md ] || continue
+    [ -L "$item" ] && [ "$(readlink "$item")" = "$dir/$base" ] || return 1
+    linked=1
+  done
+  [ "$linked" = 1 ] || return 1
+  (set -o pipefail
+    git -C "$SOURCE_DIR" cat-file blob "$rev:${dir##*/}/SKILL.md" 2>/dev/null |
+      sed "s|^name: .*|name: $alias|" | cmp -s - "$target/SKILL.md")
+}
+
+install_catalog() {
+  local dest="$1" skill name src target
+  mkdir -p "$dest"
+  local names=" " migrate=" " backup
+  # Check all names before creating a single link.
+  for skill in "${SKILLS[@]}"; do
+    name=$(skill_public_name "$skill")
+    if [[ "$names" == *" $name "* ]]; then
+      echo "Duplicate skill name: $name" >&2
+      return 1
+    fi
+    names="$names$name "
+    src="$SOURCE_DIR/skills/$skill"
+    target="$dest/$name"
+    if [ "$dest" = "$SKILLS_DIR" ] && legacy_alias "$target" "$skill" "$name"; then
+      if [ "$name" != "$skill" ] && ! owned_alias "$ALIAS_ROOT/$name" "$src"; then
+        check_target "$ALIAS_ROOT/$name" ""
+      fi
+      migrate="$migrate$name "
+    elif [ "$name" = "$skill" ]; then
+      check_target "$target" "$src"
+    elif ! owned_alias "$ALIAS_ROOT/$name" "$src"; then
+      check_target "$ALIAS_ROOT/$name" ""
+      check_target "$target" ""
+    else
+      check_target "$target" "$ALIAS_ROOT/$name"
+    fi
+  done
+  for skill in "${SKILLS[@]}"; do
+    name=$(skill_public_name "$skill")
+    src="$SOURCE_DIR/skills/$skill"
+    target="$dest/$name"
+    if [[ "$migrate" == *" $name "* ]]; then
+      legacy_alias "$target" "$skill" "$name" || return 1
+      backup=$(mktemp -d "$CONFIG_DIR/previous-alias.XXXXXXXX")
+      mv "$target" "$backup/$name"
+      echo "  Previous alias saved at $backup/$name"
+    fi
+    if [ "$name" != "$skill" ]; then
+      mkdir -p "$ALIAS_ROOT"
+      install_alias "$src" "$name" "$skill" "$ALIAS_ROOT/$name"
+      if [ ! -L "$target" ]; then ln -s "$ALIAS_ROOT/$name" "$target"; fi
+      if [ -L "$dest/$skill" ] && [ "$dest/$skill" -ef "$src" ]; then unlink "$dest/$skill"; fi
+    elif [ ! -L "$target" ]; then
+      ln -s "$src" "$target"
+    fi
+  done
+  # Migrate pre-prefix installs, but leave any other provider's command alone.
+  for skill in think feature review; do
+    target="$dest/$skill"
+    if [ -L "$target" ] && [ "$target" -ef "$SOURCE_DIR/skills/nano-$skill" ] &&
+        [[ "$names" != *" $skill "* ]]; then
+      unlink "$target"
+    fi
+  done
+  # --rename reset must not leave a second discoverable command.
+  for target in "$dest"/*; do
+    [ -L "$target" ] || continue
+    name=${target##*/}
+    [ "$target" -ef "$ALIAS_ROOT/$name" ] || continue
+    [ -f "$ALIAS_ROOT/$name/.nanostack-source" ] || continue
+    [[ "$(cat "$ALIAS_ROOT/$name/.nanostack-source")" == "$SOURCE_DIR/skills/"* ]] || continue
+    [[ "$names" == *" $name "* ]] || unlink "$target"
+  done
+  echo "  Linked skills:${names% }"
 }
 
 # ─── Auto-detect agents ──────────────────────────────────────
@@ -298,10 +355,29 @@ INSTALL_CURSOR=0
 INSTALL_OPENCODE=0
 INSTALL_GEMINI=0
 
-if [ "$HOST" = "auto" ]; then
-  command -v claude >/dev/null 2>&1 && INSTALL_CLAUDE=1
+if [ "$HOST" = configured ]; then
+  # Upgrades must not opt a guided-only installation into Claude.
+  config="$HOME/.nanostack/setup.json"
+  if [ ! -f "$config" ] || ! jq -e --arg src "$SOURCE_DIR" \
+      '.source == $src and .local_install != true and (.agents | type == "array" and length > 0)' "$config" >/dev/null; then
+    echo "Run setup from the project with --local or select a host with --host to refresh these skills." >&2
+    exit 1
+  fi
+  while IFS= read -r agent; do
+    case "$agent" in
+      claude) INSTALL_CLAUDE=1 ;;
+      codex) INSTALL_CODEX=1 ;;
+      cursor) INSTALL_CURSOR=1 ;;
+      opencode) INSTALL_OPENCODE=1 ;;
+      gemini) INSTALL_GEMINI=1 ;;
+      *) echo "Unknown saved host: $agent" >&2; exit 1 ;;
+    esac
+  done < <(jq -r '.agents[]' "$config")
+elif [ "$HOST" = "auto" ]; then
+  if command -v claude >/dev/null 2>&1 || [ -f "$HOME/.claude/settings.json" ]; then INSTALL_CLAUDE=1; fi
   command -v codex >/dev/null 2>&1 && INSTALL_CODEX=1
-  command -v cursor >/dev/null 2>&1 && INSTALL_CURSOR=1
+  if command -v cursor >/dev/null 2>&1 || command -v cursor-agent >/dev/null 2>&1 ||
+      [ -d "$HOME/.cursor" ]; then INSTALL_CURSOR=1; fi
   command -v opencode >/dev/null 2>&1 && INSTALL_OPENCODE=1
   command -v gemini >/dev/null 2>&1 && INSTALL_GEMINI=1
   # Default to claude if nothing detected
@@ -320,64 +396,16 @@ elif [ "$HOST" = "gemini" ]; then
 fi
 
 # ─── Claude Code ──────────────────────────────────────────────
-# Creates symlinks from ~/.claude/skills/<skill> → nanostack/<skill>
-# so Claude Code discovers each skill as a top-level slash command.
 install_claude() {
   local skills_dir="$1"
-  local linked=()
-  local renamed=()
-
-  # Check we're inside a skills directory
-  local basename
-  basename="$(basename "$skills_dir")"
-  if [ "$basename" != "skills" ]; then
-    echo "  (skipped skill symlinks — not inside a skills/ directory)"
-    echo "  Recommended: git clone into ~/.claude/skills/nanostack"
-    return
-  fi
-
-  for skill in "${SKILLS[@]}"; do
-    local public_name
-    public_name=$(skill_public_name "$skill")
-    local dir
-    dir=$(skill_dir "$skill")
-
-    # Clean up: remove old symlink with the original name if we're renaming
-    if [ "$public_name" != "$skill" ]; then
-      [ -L "$skills_dir/$skill" ] && rm -f "$skills_dir/$skill"
+  if [ "$LOCAL_INSTALL" -eq 1 ]; then
+    mkdir -p "$skills_dir"
+    if [ ! "$NANOSTACK_LOCAL" -ef "$SOURCE_DIR" ]; then
+      check_target "$NANOSTACK_LOCAL" "$SOURCE_DIR"
+      ln -s "$SOURCE_DIR" "$NANOSTACK_LOCAL"
     fi
-
-    local target="$skills_dir/$public_name"
-
-    # Refuse to touch any path that does not resolve inside skills_dir.
-    # The rename map is already validated on entry, but this is the last
-    # chance before a rm -rf; treat it as an invariant and abort cleanly.
-    if ! path_is_under "$target" "$skills_dir"; then
-      echo "ERROR: target '$target' escapes skills directory '$skills_dir'; refusing to modify" >&2
-      continue
-    fi
-
-    # Always remove stale symlink/dir at target to recreate cleanly
-    [ -L "$target" ] && rm -f "$target"
-    [ -d "$target" ] && [ ! -L "$target" ] && rm -rf "$target"
-
-    if [ "$public_name" != "$skill" ]; then
-      # Renamed: copy SKILL.md with new name, symlink the rest
-      install_renamed_skill "$skill" "$public_name" "$skills_dir"
-      renamed+=("/$skill > /$public_name")
-    else
-      # Normal: symlink the directory
-      ln -snf "nanostack/$dir" "$target"
-      linked+=("$skill")
-    fi
-  done
-
-  if [ ${#linked[@]} -gt 0 ]; then
-    echo "  Linked skills: ${linked[*]}"
   fi
-  if [ ${#renamed[@]} -gt 0 ]; then
-    echo "  Renamed skills: ${renamed[*]}"
-  fi
+  install_catalog "$skills_dir"
 
   # Install commands to ~/.claude/commands/ (or .claude/commands/ for local)
   local commands_dir
@@ -393,7 +421,8 @@ install_claude() {
     [ -f "$cmd" ] || continue
     local cmd_name
     cmd_name=$(basename "$cmd")
-    ln -snf "$cmd" "$commands_dir/$cmd_name"
+    check_target "$commands_dir/$cmd_name" "$cmd"
+    if [ ! -L "$commands_dir/$cmd_name" ]; then ln -s "$cmd" "$commands_dir/$cmd_name"; fi
     cmds+=("/${cmd_name%.md}")
   done
   if [ ${#cmds[@]} -gt 0 ]; then
@@ -401,88 +430,31 @@ install_claude() {
   fi
 }
 
-# ─── OpenAI Codex ─────────────────────────────────────────────
-# Creates nanostack-<skill> directories with symlinks in ~/.codex/skills/
-install_codex() {
-  local codex_skills="${HOME}/.codex/skills"
-  mkdir -p "$codex_skills"
-
-  # Create runtime root with symlinks to source
-  local codex_root="$codex_skills/nanostack"
-  mkdir -p "$codex_root"
-  ln -snf "$SOURCE_DIR/SKILL.md" "$codex_root/SKILL.md"
-  ln -snf "$SOURCE_DIR/AGENTS.md" "$codex_root/AGENTS.md"
-
-  local linked=()
+# Codex, Cursor, Gemini CLI and OpenCode all read the shared user
+# directory. Use direct children, as not all hosts recurse into bundles.
+install_shared() {
+  local dest="$HOME/.agents/skills" old skill
+  install_catalog "$dest"
+  # Retire only links made by our previous installers. A checkout (e.g.
+  # create-nanostack) may itself live here; never remove a directory.
+  old="$dest/nanostack"
+  if [ -L "$old" ] && [ "$old" -ef "$SOURCE_DIR" ] &&
+      [ ! "$HOME/.claude/skills/nanostack" -ef "$old" ] &&
+      [ "$NANOSTACK_DIR" != "$old" ]; then unlink "$old"; fi
+  if [ "$INSTALL_CODEX" -ne 1 ]; then return; fi
   for skill in "${SKILLS[@]}"; do
-    local dir
-    dir=$(skill_dir "$skill")
-    local target="$codex_skills/nanostack-${skill}"
-    if [ -L "$target" ] || [ ! -e "$target" ]; then
-      ln -snf "$SOURCE_DIR/$dir" "$target"
-      linked+=("nanostack-${skill}")
-    fi
+    case "$skill" in
+      nano-think|nano-feature|nano-review) old="$HOME/.codex/skills/nanostack-${skill#nano-}" ;;
+      *) old="$HOME/.codex/skills/nanostack-$skill" ;;
+    esac
+    if [ -L "$old" ] && [ "$old" -ef "$SOURCE_DIR/skills/$skill" ]; then unlink "$old"; fi
   done
-
-  if [ ${#linked[@]} -gt 0 ]; then
-    echo "  Linked skills: ${linked[*]}"
-  fi
-}
-
-# ─── Cursor ───────────────────────────────────────────────────
-# Creates .cursor/rules/ with skill references
-install_cursor() {
-  local cursor_rules=".cursor/rules"
-  mkdir -p "$cursor_rules"
-
-  # Create a rule that loads nanostack skills
-  cat > "$cursor_rules/nanostack.md" << CURSORRULE
----
-description: "Nanostack engineering workflow skills"
-alwaysApply: true
----
-
-You have access to nanostack skills. Read SKILL.md files in $SOURCE_DIR for instructions.
-
-Available: /think, /nano, /review, /qa, /security, /ship, /guard, /conductor, /compound, /feature, /nano-run, /nano-help
-Workflow: /think → /nano → build → /review → /security → /qa → /ship
-Shortcuts: /think --autopilot (full sprint), /feature <description> (add to existing project)
-Start: /nano-run (first-time setup)
-CURSORRULE
-
-  echo "  Created $cursor_rules/nanostack.md"
-}
-
-# ─── OpenCode ─────────────────────────────────────────────────
-# Symlinks into ~/.agents/skills/ (OpenCode scans this natively)
-install_opencode() {
-  local agents_skills="${HOME}/.agents/skills"
-  mkdir -p "$agents_skills"
-
-  local agents_root="$agents_skills/nanostack"
-  if [ -L "$agents_root" ] || [ ! -e "$agents_root" ]; then
-    ln -snf "$SOURCE_DIR" "$agents_root"
-    echo "  Linked $agents_root → $SOURCE_DIR"
-  fi
-}
-
-# ─── Gemini CLI ───────────────────────────────────────────────
-# Installs as Gemini extension
-install_gemini() {
-  # Try to install the extension automatically
-  if gemini extensions install "https://github.com/garagon/nanostack.git" --consent 2>/dev/null; then
-    echo "  Gemini extension installed."
-  elif gemini extensions link "$SOURCE_DIR" 2>/dev/null; then
-    echo "  Gemini extension linked (development mode)."
-  else
-    echo "  Gemini CLI: run 'gemini extensions install https://github.com/garagon/nanostack --consent'"
-  fi
 }
 
 # ─── Config ──────────────────────────────────────────────────
 # Persist installation metadata to ~/.nanostack/setup.json
 write_setup_config() {
-  local config_dir="$HOME/.nanostack"
+  local config_dir="$CONFIG_DIR"
   mkdir -p "$config_dir"
 
   local agents="[]"
@@ -500,6 +472,8 @@ write_setup_config() {
     renames_json=$(echo "$renames_json" | jq --arg k "$old" --arg v "$new" '. + {($k): $v}')
   done
 
+  local tmp
+  tmp=$(mktemp "$config_dir/.setup.XXXXXXXX")
   jq -n \
     --arg src "$SOURCE_DIR" \
     --arg ver "$(git -C "$SOURCE_DIR" describe --tags 2>/dev/null || git -C "$SOURCE_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unknown')" \
@@ -515,8 +489,11 @@ write_setup_config() {
       local_install: ($local == 1),
       renames: $renames,
       installed_at: $date
-    }' > "$config_dir/setup.json"
+    }' > "$tmp"
+  mv "$tmp" "$config_dir/setup.json"
 }
+
+ALIAS_ROOT="$CONFIG_DIR/skill-aliases"
 
 # ─── Execute ──────────────────────────────────────────────────
 echo "Nanostack Setup"
@@ -533,32 +510,15 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
   echo "  skills: $SKILLS_DIR"
 fi
 
-if [ "$INSTALL_CODEX" -eq 1 ]; then
-  install_codex
-  echo "nanostack ready (codex)."
-  echo "  skills: ${HOME}/.codex/skills"
-fi
-
-if [ "$INSTALL_CURSOR" -eq 1 ]; then
-  install_cursor
-  echo "nanostack ready (cursor)."
-fi
-
-if [ "$INSTALL_OPENCODE" -eq 1 ]; then
-  install_opencode
-  echo "nanostack ready (opencode)."
-  echo "  skills: ${HOME}/.agents/skills/nanostack"
-fi
-
-if [ "$INSTALL_GEMINI" -eq 1 ]; then
-  install_gemini
-  echo "nanostack ready (gemini)."
+if [ $((INSTALL_CODEX + INSTALL_CURSOR + INSTALL_OPENCODE + INSTALL_GEMINI)) -gt 0 ]; then
+  install_shared
+  echo "  skills: $HOME/.agents/skills"
 fi
 
 # Save installation config
 write_setup_config
 echo ""
-echo "  config: ~/.nanostack/setup.json"
+echo "  config: $CONFIG_DIR/setup.json"
 
 # ─── Per-host protection level summary ──────────────────────
 # Read each installed host's adapter file and report the declared
@@ -569,7 +529,7 @@ echo "  config: ~/.nanostack/setup.json"
 
 _proto_label() {
   case "$1" in
-    enforced)          echo "full guard support (commands and writes blocked when unsafe)" ;;
+    enforced)          echo "blocking available with project hooks; verify with nano-doctor" ;;
     hooked)            echo "hooked, blocking depends on host" ;;
     detectable)        echo "detectable issues only" ;;
     instructions_only) echo "guided workflow only (no automatic blocking)" ;;
@@ -610,15 +570,16 @@ echo ""
 echo "Next step:"
 [ "$INSTALL_CLAUDE" -eq 1 ]   && echo "  Claude Code:  ready now. Type /nano-help to see all commands."
 [ "$INSTALL_CURSOR" -eq 1 ]   && echo "  Cursor:       restart Cursor (close and reopen), then type /nano-help."
-[ "$INSTALL_CODEX" -eq 1 ]    && echo "  Codex:        run \`codex\` in a new terminal, then type /nano-help."
-[ "$INSTALL_OPENCODE" -eq 1 ] && echo "  OpenCode:     restart your OpenCode session, then type /nano-help."
-[ "$INSTALL_GEMINI" -eq 1 ]   && echo "  Gemini CLI:   run \`gemini\` in a new terminal, then type /nano-help."
+[ "$INSTALL_CODEX" -eq 1 ]    && echo "  Codex:        start a new session and select nano-help in the skill picker."
+[ "$INSTALL_OPENCODE" -eq 1 ] && echo "  OpenCode:     restart your OpenCode session and ask for nano-help."
+[ "$INSTALL_GEMINI" -eq 1 ]   && echo "  Gemini CLI:   run \`gemini skills list\` to check discovery."
 
 echo ""
-echo "Per-project setup (run once in each project):"
-echo "  ~/.claude/skills/nanostack/bin/init-project.sh"
-echo ""
-echo "Update: ~/.claude/skills/nanostack/bin/upgrade.sh"
+if [ "$INSTALL_CLAUDE" -eq 1 ]; then
+  echo "Optional Claude Code project hooks (run from your project):"
+  printf "  %q/bin/init-project.sh\n" "$SOURCE_DIR"
+fi
+printf "Update: %q/bin/upgrade.sh\n" "$SOURCE_DIR"
 
 # ─── Verbose: full skill list and workflow line ──────────────
 # Default output stays tight so non-technical users are not greeted
@@ -636,9 +597,9 @@ if [ "$VERBOSE" -eq 1 ]; then
     fi
   done
   echo ""
-  w_think=$(skill_public_name "think")
+  w_think=$(skill_public_name "nano-think")
   w_nano=$(skill_public_name "nano")
-  w_review=$(skill_public_name "review")
+  w_review=$(skill_public_name "nano-review")
   w_qa=$(skill_public_name "qa")
   w_security=$(skill_public_name "security")
   w_ship=$(skill_public_name "ship")

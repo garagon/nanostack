@@ -231,7 +231,7 @@ cell_guard_custom_read() {
 cell_guard_custom_write() {
   make_guard_project guard-write
   local t="$GUARD_STORE/skills/license-audit/SKILL.md"
-  sed 's/^concurrency: read$/concurrency: write/' "$t" > "$t.tmp"; mv "$t.tmp" "$t"
+  sed 's/^  nanostack-concurrency: read$/  nanostack-concurrency: write/' "$t" > "$t.tmp"; mv "$t.tmp" "$t"
   local outdir; outdir=$(mktemp -d /tmp/guard-outside.XXXXXX)
   nh_assert_exit "custom write phase does not block on concurrency (exit 0)" 0 \
     env NANOSTACK_STORE="$GUARD_STORE" HOME="$GUARD_HOME" "$REPO/guard/bin/check-dangerous.sh" "touch $outdir/x"

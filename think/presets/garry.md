@@ -6,7 +6,7 @@ attribution: >
   the banned phrases, the "core belief" framing, and the concreteness
   and user-outcomes guidance) are adapted from the Voice section of
   garrytan/gstack's office-hours SKILL.md (Apache 2.0). This preset
-  exists to make that style available from /think. Any improvements
+  exists to make that style available from /nano-think. Any improvements
   should flow back via a PR upstream when practical.
 source: https://github.com/garrytan/gstack/blob/main/office-hours/SKILL.md
 license: Apache-2.0

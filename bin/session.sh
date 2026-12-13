@@ -35,24 +35,19 @@ nano_safe_id() {
 }
 
 # ─── host + capability detection ────────────────────────────
-# Used by cmd_init to snapshot what the running host can actually
-# enforce. Resolution order: explicit flag > NANOSTACK_HOST env >
-# script path > first detected CLI > "unknown".
+# A shared installation can serve several hosts. The checkout path and
+# the first CLI on PATH say nothing about who is running this session.
 detect_host() {
   if [ -n "${NANOSTACK_HOST:-}" ]; then
     echo "$NANOSTACK_HOST"; return
   fi
-  case "$SCRIPT_DIR" in
-    */.claude/*)       echo "claude"; return ;;
-    */.cursor/*)       echo "cursor"; return ;;
-    */.codex/*)        echo "codex"; return ;;
-    */opencode/*)      echo "opencode"; return ;;
-    */.gemini/*)       echo "gemini"; return ;;
-  esac
-  for h in claude codex cursor opencode gemini; do
-    if command -v "$h" >/dev/null 2>&1; then echo "$h"; return; fi
-  done
-  echo "unknown"
+  local -a hosts=()
+  case "${CLAUDECODE:-}" in ''|0|false) ;; *) hosts+=(claude) ;; esac
+  case "${CODEX_THREAD_ID:-}" in ''|0|false) ;; *) hosts+=(codex) ;; esac
+  case "${CURSOR_AGENT:-}" in ''|0|false) ;; *) hosts+=(cursor) ;; esac
+  case "${GEMINI_CLI:-}" in ''|0|false) ;; *) hosts+=(gemini) ;; esac
+  case "${OPENCODE:-}" in ''|0|false) ;; *) hosts+=(opencode) ;; esac
+  if [ "${#hosts[@]}" -eq 1 ]; then echo "${hosts[0]}"; else echo unknown; fi
 }
 
 # Read host adapter capabilities into a JSON object suitable for
@@ -200,6 +195,11 @@ cmd_init() {
 
   local host
   host="${host_flag:-$(detect_host)}"
+
+  case "$host" in
+    claude|codex|cursor|gemini|opencode|unknown) ;;
+    *) host=unknown ;;
+  esac
 
   local capabilities_json
   capabilities_json=$(read_capabilities "$host")

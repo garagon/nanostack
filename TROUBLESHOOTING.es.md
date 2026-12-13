@@ -22,7 +22,7 @@ Si tu síntoma no está acá, abrí un issue: https://github.com/garagon/nanosta
 
 ## Los comandos slash no aparecen en mi agente
 
-Corriste `setup` (o `npx create-nanostack`) y el script imprimió `nanostack ready`, pero al tipear `/think` o `/nano-help` no pasa nada.
+Corriste `setup` (o `npx create-nanostack`) y el script imprimió `nanostack ready`, pero al tipear `/nano-think` o `/nano-help` no pasa nada.
 
 **1. ¿Reiniciaste tu agente después de instalar?**
 
@@ -48,14 +48,11 @@ Tenés que ver tu agente dentro del array `agents`. Si el archivo no existe, la 
 # Claude Code
 ls ~/.claude/skills/
 
-# Codex / OpenCode
+# Codex / Cursor / Gemini CLI / OpenCode
 ls ~/.agents/skills/
-
-# Cursor
-ls .cursor/rules/
 ```
 
-Si el directorio está vacío o falta `nanostack`, volvé a correr setup.
+Buscá `nano-think`, `nano-feature` y `nano-review` o sus alias. Si actualizaste el repositorio, volvé a correr `./setup --host <host>` para actualizar los enlaces.
 
 **4. ¿Choque de nombres?**
 
@@ -91,7 +88,7 @@ Tu commit falló con un mensaje parecido a:
 
 ```
 BLOCKED: phase gate active.
-Complete /review, /security, and /qa before committing.
+Complete /nano-review, /security, and /qa before committing.
 ```
 
 **¿Por qué?** Hay un sprint activo, y nanostack pide los tres chequeos antes de permitir el commit.
@@ -99,7 +96,7 @@ Complete /review, /security, and /qa before committing.
 **Si querés terminar el sprint:** completá los tres chequeos.
 
 ```
-/review
+/nano-review
 /security
 /qa
 ```
@@ -145,7 +142,7 @@ En Windows con WSL: `netstat -ano | findstr :3000`.
 
 Nanostack funciona en Windows con dos caminos soportados:
 
-- **Git Bash** (incluido con Git for Windows). Corré `setup` desde Git Bash, no desde PowerShell o CMD.
+- **Git Bash** (incluido con Git for Windows). Corré `setup` desde Git Bash con los enlaces simbólicos habilitados. Si Git descargó `skills/nano-think` como archivo de texto, cloná el repositorio dentro de WSL.
 - **WSL2** (recomendado para uso intenso). Funciona como Linux nativo.
 
 PowerShell y CMD no están soportados; los scripts de nanostack usan Bash.
@@ -168,7 +165,7 @@ Tu agente paró a mitad del sprint y no sabés cómo seguir.
 ~/.claude/skills/nanostack/bin/session.sh status
 ```
 
-Te dice la fase actual y las completadas. Si la salida dice `"current_phase": "review"` y `"phases_completed": ["think","plan","build"]`, te falta `/review` y lo que sigue.
+Te dice la fase actual y las completadas. Si la salida dice `"current_phase": "review"` y `"phases_completed": ["think","plan","build"]`, te falta `/nano-review` y lo que sigue.
 
 **2. ¿Qué viene después?**
 
@@ -190,28 +187,16 @@ Esto archiva la sesión actual. Tus archivos quedan como están; solo se cierra 
 
 ## Conflicto de nombres con otras skills (gstack, superpowers)
 
-Si tenés otras colecciones de skills instaladas (gstack, superpowers), algunos nombres pueden colisionar (`/think`, `/review`, `/qa`).
+Usá `nano-think`, `nano-feature` y `nano-review` para invocar las skills de Nanostack. Si otro comando coincide con el de una herramienta que ya usás, podés darle un alias a la skill de Nanostack.
 
-**Opción 1: renombrar las skills de nanostack al instalar**
-
-```bash
-NANOSTACK_PREFIX=nano- npx create-nanostack
-```
-
-Eso te deja `/nano-think`, `/nano-review`, etc., y evita el conflicto.
-
-**Opción 2: desinstalar la otra colección**
-
-Si ya no la usás, remové los archivos de skills viejos:
+Desde el repositorio de Nanostack, revisá la lista y elegí otro nombre para la skill que coincide. Por ejemplo:
 
 ```bash
-# Claude Code
-rm -rf ~/.claude/skills/<otra-coleccion>/
+./setup --list
+./setup --rename "nano-review=team-review"
 ```
 
-**Opción 3: ver qué skills cargó el agente**
-
-Cada agente lista sus skills en su propia interfaz; en Claude Code es `/help` o `/skills`. Mirá si los slash commands que esperás están definidos por nanostack o por la otra colección.
+Volvé a abrir la sesión y buscá `team-review`. No hace falta borrar la otra colección. Para recuperar los nombres predeterminados, usá `./setup --rename reset`. Si instalaste solo en el proyecto, agregá `--local` desde ese directorio.
 
 ---
 

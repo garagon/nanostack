@@ -27,7 +27,7 @@ Without usage data we cannot tell which skills are used most, where sprints abor
 ### What your opt-in answers
 
 - Which skill is the entry point for most sprints.
-- What percentage of `/think` sprints reach `/ship`. If half abort before shipping, something upstream is wrong.
+- What percentage of `/nano-think` sprints reach `/ship`. If half abort before shipping, something upstream is wrong.
 - Which `error_class` shows up most often. That is the next bug to fix.
 - Which versions are running. Critical for deciding when to deprecate a behavior.
 - Whether any users actually run nanostack in Alpine, slim Docker, or older macOS.
@@ -93,7 +93,7 @@ Field by field:
 | `outcome` | enum `success`, `error`, `abort`, `unknown` | Success rate metric. | always |
 | `error_class` | enum from a whitelist or `other`, or null | Triage signal. Whitelist prevents leaking error strings. | when outcome is `error` |
 | `installation_id` | UUID v4 or null | Stable identity for the installation, random, not derived. | community tier only |
-| `observational_fired` | int `0` or `1`, or null | `/think` feature firing rate. `1` = the brief included a "What I noticed" observational block, `0` = it did not. Null when the skill does not implement the feature (every skill other than `/think`). Content of observations is never sent. | `/think` only |
+| `observational_fired` | int `0` or `1`, or null | `/nano-think` feature firing rate. `1` = the brief included a "What I noticed" observational block, `0` = it did not. Null when the skill does not implement the feature (every skill other than `/nano-think`). Content of observations is never sent. | `/nano-think` only |
 
 The enum whitelists are enforced in `bin/lib/telemetry.sh` and checked by CI. Any value outside the enum collapses to the fallback (`unknown`, `other`). This guards against accidental leakage of a string that contains user-specific information.
 
@@ -157,7 +157,7 @@ CI lint fails any PR that adds a field not declared here or introduces a pattern
 If a mistake exposes the Worker's D1 database, the worst case is a dump of event records. What that dump shows:
 
 - Aggregate counts per skill, per version, per OS, per week.
-- Per-installation sequences of events. Example: installation `a3f7c2e1` ran `/think` at 12:00, `/nano` at 12:03, aborted `/review` at 12:07, reported `error_class=lint_error`.
+- Per-installation sequences of events. Example: installation `a3f7c2e1` ran `/nano-think` at 12:00, `/nano` at 12:03, aborted `/nano-review` at 12:07, reported `error_class=lint_error`.
 - No way to map installation UUIDs to human identities, email addresses, or source code.
 
 That is embarrassing, not catastrophic. It does not reveal what users are building, who they are, or where their code lives.
@@ -190,7 +190,7 @@ nanostack-config clear-data
 For paranoid live inspection, set the debug flag and watch stderr:
 
 ```sh
-NANO_TEL_DEBUG=1 /think "some idea"
+NANO_TEL_DEBUG=1 /nano-think "some idea"
 # each event is printed to stderr before it is written to disk
 ```
 

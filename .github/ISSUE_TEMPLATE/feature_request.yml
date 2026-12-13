@@ -12,7 +12,7 @@ body:
     attributes:
       label: Problem
       description: What problem does this feature solve?
-      placeholder: "When I use /review, I always have to..."
+      placeholder: "When I use /nano-review, I always have to..."
     validations:
       required: true
 
@@ -35,11 +35,12 @@ body:
     attributes:
       label: Area
       options:
-        - /think
+        - /nano-think
+        - /nano-feature
         - /nano (planning)
-        - /review
-        - /qa
+        - /nano-review
         - /security
+        - /qa
         - /ship
         - /guard
         - /conductor

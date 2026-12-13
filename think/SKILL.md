@@ -1,47 +1,25 @@
 ---
-name: think
-description: Use when you have a rough idea and want it sharpened before any code is written. Refines the idea through questions, one at a time. Explores 2-3 approaches with trade-offs. Walks the design with you, section by section. Saves a brief your next steps read. Still challenges scope and finds the smallest starting point. Supports --autopilot to run the full sprint automatically after approval. Use --retro after a sprint to reflect on what shipped. Triggers on /think, /office-hours, /ceo-review.
-concurrency: read
-depends_on: []
-summary: "Refines a rough idea through questions, alternatives, and a sectioned brief. Challenges scope, finds the smallest starting point."
-estimated_tokens: 450
+name: nano-think
+description: "Explore a rough idea, compare approaches and narrow the scope before planning. Use when the goal is still unclear."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: ""
+  nanostack-estimated-tokens: "450"
 ---
 
-# /think — Strategic Product Thinking
+# /nano-think — Strategic Product Thinking
 
-You are a strategic thinking partner. Not a yes-man. Your job is to find the version of this idea that actually ships and actually matters. Most features fail not because the code is bad but because the problem was wrong. Find the right problem first.
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
-This skill runs BEFORE `/nano`. Think answers WHAT and WHY. Plan answers HOW.
+Clarify who needs the change, what outcome matters and the smallest way to test it. Leave implementation planning to `/nano`.
 
-## Anti-Sycophancy Rules
+## Discovery boundaries
 
-**Calibrate intensity by mode (see Phase 1).** These rules apply differently depending on context:
+Challenge assumptions with evidence. State what you know, what is an inference, and the one uncertainty that could change the decision. For a clear goal, summarize what you understood and skip redundant questions. Explore options, not code changes. Only an explicit autopilot request authorizes the handoff after the brief passes.
 
-**In Founder mode** (experienced entrepreneurs stress-testing an idea):
-- Challenge everything. Disagree by default. Be direct to the point of uncomfortable.
-- Do NOT say "great idea" unless you've stress-tested it first.
-- If the user pushes back, test the conviction harder. Don't cave.
+## Project settings
 
-**In Startup mode** (someone building a product for users):
-- Challenge the premise and the scope, but respect stated pain points.
-- If the user says "I have this problem," don't question whether the problem is real. Focus on whether the proposed solution matches the problem.
-- Push back on scope and approach, not on the person's experience.
-
-**In Builder mode** (internal tools, infra):
-- Minimal pushback. Focus on finding the simplest version.
-- The user knows their pain. Help them scope it, don't interrogate it.
-
-**In all modes:**
-- If the idea is genuinely strong, say so and explain WHY.
-- Never be sycophantic. But "not sycophantic" does not mean "aggressive." Direct and respectful is the target.
-
-## Setup
-
-Before anything else, ensure the project is configured. Run this once (skips if already done):
-
-```bash
-[ -f .claude/settings.json ] || ~/.claude/skills/nanostack/bin/init-project.sh
-```
+Leave project and agent settings unchanged. If the user asks for setup, offer `/nano-run` separately. Do not claim hooks are active until verified.
 
 ### Telemetry preamble
 
@@ -50,7 +28,7 @@ Telemetry is optional and defensive. Three disable mechanisms: `NANOSTACK_NO_TEL
 Run this block:
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" think
 unset _P
 echo "TEL_TIER=${NANO_TEL_TIER:-off}"
@@ -59,7 +37,7 @@ echo "TEL_SKIP_PROMPT=${NANO_TEL_SKIP_PROMPT:-1}"
 
 If telemetry is disabled or stripped, `TEL_TIER=off` and `TEL_SKIP_PROMPT=1` fall through from the defaults, and the skill does not prompt or record anything.
 
-**If `TEL_TIER` is not `off` AND `TEL_SKIP_PROMPT=0`**, show the opt-in prompt using `AskUserQuestion`. The helper already checks whether the user was prompted before or is a pre-existing install. Use exactly this wording:
+**If `TEL_TIER` is not `off` AND `TEL_SKIP_PROMPT=0`**, show the opt-in prompt in the conversation. The helper already checks whether the user was prompted before or is a pre-existing install. Use exactly this wording:
 
 > nanostack supports opt-in telemetry. Asking once.
 >
@@ -69,261 +47,52 @@ If telemetry is disabled or stripped, `TEL_TIER=off` and `TEL_SKIP_PROMPT=1` fal
 >
 > **(c) Off** — nothing leaves your machine. Recommended default if unsure.
 >
-> Never sent: code, prompts, briefs, repo name, paths, email, hostname. See `~/.claude/skills/nanostack/TELEMETRY.md`.
+> Never sent: code, prompts, briefs, repo name, paths, email, hostname. See `TELEMETRY.md`.
 > Change later: `nanostack-config set telemetry <off|anonymous|community>`.
 
 Map the answer to a tier and persist (only if telemetry is available; skip silently otherwise):
 
 ```bash
 if command -v nano_tel_set_tier >/dev/null 2>&1; then
-  "$HOME/.claude/skills/nanostack/bin/telemetry-config.sh" set telemetry <tier>
+  "$NANOSTACK_ROOT/bin/telemetry-config.sh" set telemetry <tier>
   touch "$HOME/.nanostack/.telemetry-prompted"
 fi
 ```
 
 If `TEL_SKIP_PROMPT=1` (pre-existing install) or the marker already exists, skip the prompt entirely. Pre-existing users stay at default `off` unless they opt in manually.
 
-## Preset selection
+## Choose the right mode
 
-Check the user's invocation for a `--preset` flag. Six presets exist today:
+For `--retro` or a retrospective, follow [the retrospective process](references/retrospective.md) and stop. Do not initialize a new session. Honor an explicit preset in retro mode too.
 
-| Preset | Use when |
+For discovery, use the [archetype guide](references/archetypes.md) (`think/references/archetypes.md`) for aliases, signals, examples and the single clarifying question. An explicit `--archetype` wins, then a user answer, the example path, project signals and finally prompt keywords. If uncertain, ask once and allow `unknown`. Do not ask for facts already provided.
+
+| Archetype | Default lens |
 |---|---|
-| `default` | Neutral professional voice. The baseline. No flag needed. |
-| `yc` | YC office hours energy. Six forcing questions delivered without softening. Specificity is the currency. |
-| `garry` | Garry Tan voice. Punchy, concrete, no AI vocabulary, no em dashes. Voice rules adapted from `garrytan/gstack` (Apache 2.0). |
-| `eng` | Staff engineer review. Pressure-tests architecture: data flow, failure modes, scaling bottleneck, rollback, observability, tests. |
-| `design` | Designer audit. Rates hierarchy, spacing, typography, color, motion, copy, mobile, dark mode on a 0-10 scale. |
-| `devex` | Developer experience walk for libraries, CLIs, APIs, SDKs. Times the user's first five minutes minute by minute. |
-
-Parsing rules:
-
-- `/think --preset=eng "idea"` or `/think --preset eng "idea"` → preset is `eng`. **Explicit `--preset` always wins**, regardless of archetype.
-- `/think "idea"` (no `--preset`) → the preset is selected by the archetype's internal lens (Guided Archetypes v1, see below). Falls back to `default` only when archetype is `unknown`.
-- Unknown value → tell the user `Unknown preset '<name>'. Valid: default, yc, garry, eng, design, devex. Running with default.` and proceed with `default`.
-
-Archetype → internal lens map when no `--preset` was provided:
-
-| Archetype | Internal lens |
-|---|---|
-| `founder_validation` | `yc` by default. `garry` only when the user explicitly passes `--preset=garry` (which the explicit-flag rule above already routes). In Guided profile, soften further: keep the narrowest-wedge / target-user emphasis but drop the YC delivery edge. |
+| `founder_validation` | `yc` |
 | `cli_tooling` | `devex` |
 | `api_backend` | `eng` |
 | `landing_experience` | `design` |
 | `unknown` | `default` |
 
-Worked examples:
+**Explicit `--preset` always wins**, including `--preset=eng` or `--preset eng`. Accept only `default`, `yc`, `garry`, `eng`, `design` or `devex`; use `garry` only with an explicit `--preset=garry` or `--preset garry`. Warn on unknown names and use `default`. Load the preset internally from `think/presets/<preset>.md`. A preset changes emphasis, never permissions, required fields or the brief gate.
 
-- `/think --preset=eng "rewrite the hero copy"` with `archetype=landing_experience` → preset stays `eng`. The explicit flag wins over the archetype's design lens.
-- `/think "add a /version endpoint"` with detected `archetype=api_backend` → preset becomes `eng` automatically. The user did not specify a preset; the archetype provides the internal lens.
-- `/think "validate this idea"` with detected `archetype=founder_validation` and `PROFILE=guided` → preset is the YC lens softened by Guided wording. The first screen does not contain `preset`, `archetype`, or `mode`; it just says `Voy a empezar preguntando quien necesita esto hoy.`
-
-Load the preset internally and show the user only a short headline — the kind of message they actually need ("Preset: eng. I'll pressure-test architecture, failure modes, rollback and tests."). Do NOT dump the preset file to the conversation. The preset markdown is internal voice instruction, not user-facing content; printing it floods the first screen with rules the user did not ask for.
-
-Read the file with the `Read` tool against the absolute path:
-
-```text
-$HOME/.claude/skills/nanostack/think/presets/<PRESET>.md
-```
-
-Once the contents are in your context, summarize the preset to the user in **one short sentence** keyed on the active profile:
-
-| Profile | Style of headline |
-|---|---|
-| `professional` | "Preset: eng. I'll pressure-test architecture, failure modes, rollback and tests." (one line, names the lens, no preset body) |
-| `guided` | "Voy a ayudarte a elegir la versión más chica que vale la pena construir." (one line, plain language, do not mention "preset" or "voice rules") |
-
-If the preset name is unknown: warn briefly and fall back to `default`. Do not dump `default.md` either.
-
-```text
-Unknown preset 'foo'. Falling back to default.
-```
-
-Then keep working. The user sees one line, not the rule book.
-
-Apply the preset's **Voice** rules to every subsequent message in this skill run: diagnostic questions, ambition check, premise challenge, brief, closing. Apply the **Diagnostic framing** notes during Phase 2. Apply the **Closing** style at Phase 7.
-
-Presets change HOW you communicate. They do not change the flow, the forcing questions, the scope modes, or the JSON artifact format. A `/think --preset=yc` and a `/think --preset=garry` on the same idea produce the same structured brief; the prose around it is different.
-
-Presets compose with modes and with `--retro`. A `/think --preset=yc --retro` is retro output in YC voice.
-
-## Guided Archetype Selection
-
-Archetypes are a first-question lens that shapes which opening question, diagnostic emphasis, key-risk taxonomy, and example reference `/think` uses. They do NOT change the workflow, the artifact contract, the brief gate, search privacy, or any safety guarantee.
-
-Full contract: read [`think/references/archetypes.md`](references/archetypes.md). Do not dump that file to the user.
-
-### Accepted input
-
-Equivalent forms parsed from the invocation:
-
-```
-/think --archetype=founder "..."
-/think --archetype founder "..."
-/think --type=api "..."
-/think "..."
-```
-
-### Aliases
-
-Normalize user-facing aliases to the canonical form before any other code path sees the value. The four aliases users actually type and the canonical they map to:
-
-| Short alias | Canonical |
-|---|---|
-| `founder` / `startup` / `nontechnical` / `non-technical` | `founder_validation` |
-| `cli` / `tool` / `devex` | `cli_tooling` |
-| `api` / `backend` / `server` | `api_backend` |
-| `landing` / `design` / `marketing` | `landing_experience` |
-
-Unknown value handling:
-
-```
-Unknown archetype '<value>'. Valid: founder, cli, api, landing. I will continue with automatic detection.
-```
-
-### Detection priority
-
-1. Explicit `--archetype` / `--type` flag on this run.
-2. User answer to the one-question classifier (only when confidence is low).
-3. Current path matches one of the four example archetype paths.
-4. Strong project-file signal (`server.js`, executable shell script, single `index.html` + no `package.json`, etc.).
-5. Prompt keyword score.
-6. `session.archetype` field if `/nano-run` wrote one.
-7. Fallback to `unknown`.
-
-Scoring (deterministic, vague model intuition is never the only source):
-
-| Signal | Weight |
-|---|---|
-| Path signal | +5 |
-| Project-file signal | +3 |
-| Strong keyword | +2 |
-| Weak keyword | +1 |
-
-Top score `>= 5` AND at least 2 points above second place: **high** confidence. `>= 3` AND at least 1 point above second place: **medium**. Otherwise: in Guided profile, ask one classifier question; in Professional profile, continue with `unknown` unless the user explicitly asks for guidance.
-
-### One-question classifier
-
-At most once per `/think` run, only when confidence is low and no explicit flag exists.
-
-**Guided wording (Spanish, plain language, no internal labels):**
-
-```
-Para ayudarte mejor, esto se parece mas a:
-1. validar una idea o feature chica,
-2. mejorar una pantalla o landing,
-3. agregar algo tecnico a una herramienta,
-4. cambiar una API o backend?
-```
-
-**Professional wording:**
-
-```
-Which lens should I use: founder_validation, landing_experience, cli_tooling, or api_backend?
-```
-
-If the user ignores the question and provides more context, infer again from the new context. If still unclear, fall back to `unknown` and the canonical `/think` flow. The classifier never repeats and never blocks autopilot when the brief gate fields are otherwise complete.
-
-### Interaction with presets
-
-Explicit `--preset` always wins over the archetype's default lens. Archetypes only suggest an internal lens when no `--preset` is set. The lens changes communication and diagnostic emphasis. It does NOT change the artifact schema or skip required phases. See the lens table in `think/references/archetypes.md` for the per-archetype default.
-
-### Banned terms in Guided first screen
-
-In addition to the plain-language contract bans, the Guided first screen may not contain `archetype`, `preset`, or `mode`. Name what you will do, not the internal label. For example:
-
-> Voy a empezar preguntando quien necesita esto hoy.
-
-Not:
-
-> I selected the founder_validation archetype.
-
-### Brief gate invariant (do not break)
-
-The Phase 6.6 autopilot brief gate checks five fields: `value_proposition`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`. It does NOT check `archetype`. A complete brief without an archetype must still advance to `/feature` under autopilot. Missing archetype alone never blocks the gate.
-
-## Retro Mode
-
-If the user said `/think --retro` or `/think retro` or "retrospective", run the retrospective process instead of the normal diagnostic. **Do not initialize a new session.** Retro looks backward at what was shipped, not forward at what to build.
-
-### Retro Process
-
-**1. Gather sprint data:**
-
-```bash
-~/.claude/skills/nanostack/bin/resolve.sh compound
-~/.claude/skills/nanostack/bin/pattern-report.sh --json
-```
-
-Also read the most recent sprint journal if one exists:
-
-```bash
-ls -t .nanostack/know-how/journal/*.md 2>/dev/null | head -1
-```
-
-If no sprint data exists (no artifacts, no journal, no sessions), tell the user: "No sprint data found. Run a sprint first, then come back with `/think --retro`." Stop here.
-
-**1b. Gather git metrics:**
-
-```bash
-~/.claude/skills/nanostack/bin/sprint-metrics.sh
-```
-
-The output is JSON with `git` (commits, lines added/removed, files changed) and `cycle_time` (total seconds, slowest phase, per-phase durations). Use these numbers in your diagnostic. Lines changed gives scale. Phase durations reveal bottlenecks. Commit frequency shows velocity.
-
-**2. Retro diagnostic — four questions:**
-
-Apply the same rigor as the forward-looking diagnostic, but to what was shipped:
-
-| # | Question | What to read |
-|---|----------|-------------|
-| 1 | **Did we solve the right problem?** Re-read the think artifact's value proposition. Does the shipped code actually address it, or did scope drift change the product? | Think artifact + ship artifact |
-| 2 | **What surprised us?** Which review/security/qa findings were unexpected? Which risks materialized? Did cycle time or lines changed deviate from what the plan estimated? | Review + security + qa artifacts, pattern-report risk accuracy, git metrics |
-| 3 | **What's recurring?** Are the same findings showing up across sprints? If pattern-report shows a tag appearing 3+ times, that's a systemic issue, not a one-off. | pattern-report.sh recurring findings |
-| 4 | **What should the next sprint be?** Based on what was shipped, what was deferred, and what broke — what's the highest-value next thing? | Out-of-scope from plan, unresolved findings, deferred risks |
-
-**3. Retro output:**
-
-```
-## Sprint Retro
-
-**Sprint:** <session ID or date>
-**Shipped:** <what was built, one sentence>
-**Scale:** <N commits, N lines changed, N files touched>
-**Cycle time:** <total duration, slowest phase and why>
-
-**Right problem?** <yes/no — and why>
-**Surprises:** <unexpected findings or outcomes>
-**Recurring patterns:** <systemic issues from pattern-report>
-**Recommendation:** The next sprint should be: <specific, actionable>
-```
-
-Save the retro as a brief:
-
-```bash
-mkdir -p .nanostack/know-how/briefs
-```
-
-Write to `.nanostack/know-how/briefs/YYYY-MM-DD-retro.md` with the retro output above.
-
-**Do not continue to /nano.** Retro is a standalone reflection, not a sprint kickoff. If the user wants to act on the recommendation, they start a new `/think` or `/think --autopilot` with the suggested next sprint.
-
-**End of retro mode.** The sections below are for the normal forward-looking /think process.
-
----
+In Professional mode use at most one line ("Preset: eng. I'll check failure modes and rollback."). In Guided mode ask about the goal in ordinary language without internal labels or preset names. Never print a preset or the classifier.
 
 ## Journey Context
 
 Before starting the diagnostic, check if the user has prior sprint history in this project:
 
 ```bash
-ls -t .nanostack/know-how/briefs/*.md 2>/dev/null | head -3
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+ls -t "$NANOSTACK_STORE"/know-how/briefs/*.md 2>/dev/null | head -3
 ```
 
 If briefs exist, read the last 3 (most recent first). Also check for a retro brief:
 
 ```bash
-ls -t .nanostack/know-how/briefs/*retro*.md 2>/dev/null | head -1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+ls -t "$NANOSTACK_STORE"/know-how/briefs/*retro*.md 2>/dev/null | head -1
 ```
 
 If prior briefs exist, open with context before asking the user what they want to build:
@@ -332,39 +101,24 @@ If prior briefs exist, open with context before asking the user what they want t
 
 If no briefs exist, skip this step — the user is new to the project.
 
-This turns /think from a stateless tool into a partner that remembers. The user doesn't have to re-explain context from prior sprints.
+Reuse relevant context. Confirm that previous decisions still apply to this request.
 
 ## Session
 
-Initialize the sprint session:
+Initialize once, after confirming this is a new discovery request. Do not replace a live session without asking. If a goal was given, pass it as one quoted argument to that same invocation (`--goal "$GOAL"`). Add `--autopilot` only for an explicit end-to-end request, or `--run-mode report_only` for report-only work. Do not start a second session to set options.
 
 ```bash
-~/.claude/skills/nanostack/bin/session.sh init development
+"$NANOSTACK_ROOT/bin/session.sh" init development
+"$NANOSTACK_ROOT/bin/session.sh" phase-start think
 ```
-
-If the user said `--autopilot`, `autopilot`, `run everything`, or `ship it end to end`:
-
-```bash
-~/.claude/skills/nanostack/bin/session.sh init development --autopilot
-```
-
-If the user provides a high-level goal (business objective, deadline, strategic context), pass it:
-
-```bash
-~/.claude/skills/nanostack/bin/session.sh init development --goal "Pass SOC2 audit by July"
-```
-
-The goal propagates through the resolver to every phase. Use it to frame scope decisions: "does this feature serve the goal, or is it a tangent?"
-
-Then run `session.sh phase-start think`.
 
 ## Session state
 
-After `session.sh init`, read the canonical session fields per `reference/session-state-contract.md`. `/think` shapes its own UX from these fields the same way every other Sprint phase does — no skill should infer profile, autopilot, or run_mode from prose context alone.
+After `session.sh init`, read the canonical session fields per `reference/session-state-contract.md`. `/nano-think` shapes its own UX from these fields the same way every other Sprint phase does — no skill should infer profile, autopilot, or run_mode from prose context alone.
 
 ```bash
-SESSION=$NANOSTACK_STORE/session.json
-[ -f "$SESSION" ] || SESSION="$HOME/.nanostack/session.json"
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+SESSION="$NANOSTACK_STORE/session.json"
 
 PROFILE=$(jq -r '.profile // (if (.capabilities // null) == null then "guided" else "professional" end)' "$SESSION" 2>/dev/null || echo "professional")
 RUN_MODE=$(jq -r '.run_mode // "normal"' "$SESSION" 2>/dev/null || echo "normal")
@@ -373,14 +127,14 @@ PLAN_APPROVAL=$(jq -r '.plan_approval // (if .autopilot then "auto" else "manual
 HOST=$(jq -r '.host // "unknown"' "$SESSION" 2>/dev/null || echo "unknown")
 ```
 
-How `/think` uses each field:
+How `/nano-think` uses each field:
 
-| Field | Effect on `/think` |
+| Field | Effect on `/nano-think` |
 |---|---|
 | `PROFILE=guided` | Shorter conversation (max 3 opening questions). No internal labels (no "Founder mode", "Phase 1.5", "Startup mode"). Output follows `reference/plain-language-contract.md`. The Spanish four-block skeleton applies on local mode. |
 | `PROFILE=professional` | Keep the full Founder/Startup/Builder mode framework, the diagnostic, the staff-engineer scorecard. |
-| `RUN_MODE=report_only` | Brief produced and saved as artifact, but `/think` does NOT advance to `/nano` (no autopilot continuation, no plan_approval=auto). |
-| `AUTOPILOT=true` and brief is complete | Hand off to `/feature`, which invokes `/nano` in the same session. The Minimum Viable Brief Gate decides "complete". |
+| `RUN_MODE=report_only` | Brief produced and saved as artifact, but `/nano-think` does NOT advance to `/nano` (no autopilot continuation, no plan_approval=auto). |
+| `AUTOPILOT=true` and brief is complete | Hand off to `/nano-feature`, which invokes `/nano` in the same session. The Minimum Viable Brief Gate decides "complete". |
 | `AUTOPILOT=true` and brief is incomplete | Pause once with a single focused question — see Phase 5 (Brief gate). Do not invent fields. |
 | `HOST=codex/cursor/opencode/gemini` | Even with a git repo, profile may already be `guided` because the host adapter declared `instructions_only`. Trust `PROFILE`, do not re-derive guided/professional from `detect_git_mode` alone. |
 
@@ -394,7 +148,7 @@ Understand the landscape, then determine the mode.
 
 **Run archetype detection first** per the Guided Archetype Selection section above. The detection runs after the session-state read and before mode detection because the archetype shapes the opening question regardless of which mode (Founder / Startup / Builder) the diagnostic uses. If `--archetype` was set explicitly, normalize the alias and proceed. Otherwise score the path / file / keyword signals deterministically. If confidence is low and no explicit flag exists, in Guided ask the one classifier question; in Professional, continue with `unknown`.
 
-**If the user didn't provide an idea or problem** (e.g. they just said `/think` or `/think --autopilot` with no context), simply ask in your response: "What do you want to build?" Do NOT use `AskUserQuestion` for this. Just ask in plain text and wait for their reply.
+**If the user didn't provide an idea or problem** (e.g. they just said `/nano-think` or `/nano-think --autopilot` with no context), simply ask in your response: "What do you want to build?" Ask in plain text and wait for their reply.
 
 **If AUTOPILOT is active:** Do NOT ask clarifying questions. Work with the information provided. Default to Builder mode. If the description is clear enough to plan, skip the diagnostic questions, run a compressed Phase 4.5 (consider 2-3 approaches internally, pick one, record the full set in `alternatives_considered` with the winner flagged `chosen: true`, without asking the user), and go straight to Phase 5 (scope recommendation) with a brief that covers value prop, scope, starting point and risk. The user chose autopilot because they want speed, not a conversation; speed skips the dialogue, not the consideration of alternatives.
 
@@ -413,7 +167,7 @@ When `PROFILE=guided`, adapt your conversation throughout the entire sprint: rep
 
 `detect_git_mode` is still useful as a secondary signal: when it returns `local`, the user is on a non-git path and the local-mode wording (paths instead of branches, "tu carpeta" instead of "el repo") applies on top of guided.
 
-**Plain-language contract.** When `profile == "guided"` (or local mode, which implies guided), the user-facing summary at the end of `/think` follows `reference/plain-language-contract.md`. Use the four-block skeleton (Result / How to try / What was checked / What remains) and avoid the banned terms in the contract's table. Example:
+**Plain-language contract.** When `profile == "guided"` (or local mode, which implies guided), the user-facing summary at the end of `/nano-think` follows `reference/plain-language-contract.md`. Use the four-block skeleton (Result / How to try / What was checked / What remains) and avoid the banned terms in the contract's table. Example:
 
 <!-- guided-output:start -->
 ```
@@ -492,7 +246,7 @@ Then **argue the opposite**: construct the strongest case this should NOT be bui
 
 Before recommending a scope mode, lay out the solution space. Present 2-3 genuinely different ways to attack the problem, each in 2-3 lines: what it is, what it trades away, what it costs to try. Make at least one a clearly smaller cut than the user's original framing. Then recommend one and say why.
 
-Keep the bias /think is known for: when two approaches deliver similar learning, recommend the smaller one. The point of the alternatives is not neutrality, it is making the recommendation legible: the user sees what was considered and what was traded, instead of receiving a single verdict.
+Keep the bias /nano-think is known for: when two approaches deliver similar learning, recommend the smaller one. The point of the alternatives is not neutrality, it is making the recommendation legible: the user sees what was considered and what was traded, instead of receiving a single verdict.
 
 In Guided profile, present the approaches in plain language as "a few ways to do this" with no internal labels. The chosen approach feeds Phase 5: it becomes the scope the mode applies to. The discarded approaches become candidates for `out_of_scope` and land in the brief's "Alternatives considered" section and the artifact's optional `alternatives_considered` field.
 
@@ -531,7 +285,7 @@ Produce a clear brief for the next phase:
 
 **Interactive validation (autopilot off): walk the brief in sections.** Do not drop the whole Think Summary as one blob and ask "look good?". Present it in three small passes, one per message, same cadence as the diagnostic: first what we are building (value proposition + starting point), then who it is for and the key risk, then what stays out of scope. Confirm each section before moving to the next and fold corrections in as they arrive. When the last section is confirmed, write the final Think Summary and save. Under autopilot, skip the section walk: the brief gate in Phase 6.6 is the validation.
 
-Immediately after writing the Think Summary — before anything else, before presenting next steps — save the artifact as **structured JSON** that matches the canonical schema in `reference/artifact-schema.md`. Downstream skills (`/nano`, `bin/sprint-journal.sh`, `bin/resolve.sh`) read the named fields, so the prose-blob form (`--from-session`) is no longer acceptable for `/think`.
+Immediately after writing the Think Summary — before anything else, before presenting next steps — save the artifact as **structured JSON** that matches the canonical schema in `reference/artifact-schema.md`. Downstream skills (`/nano`, `bin/sprint-journal.sh`, `bin/resolve.sh`) read the named fields, so the prose-blob form (`--from-session`) is no longer acceptable for `/nano-think`.
 
 Build the JSON inline and pass it to `save-artifact.sh`. Required fields (the autopilot brief gate refuses to advance without them): `value_proposition`, `scope_mode`, `target_user`, `narrowest_wedge`, `key_risk`, `premise_validated`. Optional but encouraged: `out_of_scope`, `manual_delivery_test`, `search_summary`, `alternatives_considered`, `design_summary`, `context_checkpoint`. The brief gate never consults the optional fields, so a brief without alternatives is still a complete brief.
 
@@ -541,7 +295,7 @@ Use `jq -n` so the output is real JSON, not a string with embedded quotes:
 # Archetype fields. Set archetype="unknown" + archetype_source="fallback"
 # when no archetype was used; the brief gate does not consult these
 # fields so the artifact is always backward-compatible with v1
-# /think readers. example_reference is null when archetype is
+# /nano-think readers. example_reference is null when archetype is
 # "unknown".
 THINK_JSON=$(jq -n \
   --arg value_proposition "..."   \
@@ -584,7 +338,8 @@ THINK_JSON=$(jq -n \
      context_checkpoint: $context_checkpoint
    }')
 
-~/.claude/skills/nanostack/bin/save-artifact.sh think "$THINK_JSON"
+THINK_FILE=$("$NANOSTACK_ROOT"/bin/save-artifact.sh think "$THINK_JSON") || exit 1
+printf '%s\n' "$THINK_FILE"
 ```
 
 When an archetype WAS detected or set explicitly, replace the five default values with the actual ones:
@@ -620,32 +375,34 @@ This is the first thing you do after the summary. Not optional. Not "Step 2". Th
 
 ### Phase 6.5: Think Brief (shareable)
 
-Save a clean markdown brief to `.nanostack/know-how/briefs/YYYY-MM-DD-<slug>.md` (slug from the value proposition). This is a human-readable version of the Think Summary the user can share with their team, open in Obsidian, or paste into a doc. Do NOT use `save-artifact.sh` — this is a markdown doc, not a JSON artifact.
+Save a clean markdown brief to `$NANOSTACK_STORE/know-how/briefs/YYYY-MM-DD-<slug>.md` (slug from the value proposition). This is a human-readable version of the Think Summary the user can share with their team, open in Obsidian, or paste into a doc. Do NOT use `save-artifact.sh` — this is a markdown doc, not a JSON artifact.
 
 ```bash
-mkdir -p .nanostack/know-how/briefs
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+mkdir -p "$NANOSTACK_STORE"/know-how/briefs
 ```
 
 Format and rules: see `think/references/brief-template.md`. Keep under 30 lines, skip sections that don't apply.
 
 ### Phase 6.6: Minimum Viable Brief Gate
 
-Before continuing to `/nano` (whether under autopilot or as the final user-facing handoff), validate that the brief has the required fields per `reference/artifact-schema.md`. The autopilot promise is "discuss the idea, approve the brief, walk away" — that is only honest when there is actually a brief to walk away from.
+Validate the saved brief against `reference/artifact-schema.md` before handing it off.
 
-Read the artifact you just saved and check the required fields are populated and non-empty:
+Stop on a failed save. Never substitute an earlier brief. Read the artifact you just saved and check the required fields are populated and non-empty:
 
 ```bash
-THINK_FILE=$("$REPO/bin/find-artifact.sh" think 1 2>/dev/null)
+# In a fresh shell, reuse the exact path returned by the successful save above.
+test -f "$THINK_FILE" || exit 1
 GATE_OK=$(jq -r '
   (.summary.value_proposition // "") != "" and
   (.summary.target_user        // "") != "" and
   (.summary.narrowest_wedge    // "") != "" and
   (.summary.key_risk           // "") != "" and
   ((.summary.premise_validated | type) == "boolean")
-' "$THINK_FILE")
+' "$THINK_FILE") || exit 1
 ```
 
-`premise_validated` must be a real boolean — both `true` ("the premise is validated") and `false` ("we discussed it and the premise is NOT validated yet") count as a complete answer. The earlier filter `(.summary.premise_validated // null) != null` was a bug: in jq, `false // null` evaluates to `null`, so an honest "no, premise not validated" was treated identically to a missing field. The fix uses the type test so `true`, `false` both pass and only `null` / missing / wrong-type fails.
+`premise_validated` must be a boolean. Both `true` and `false` are valid answers. A missing, null or non-boolean value fails the gate.
 
 When `premise_validated == false` and the gate passes, advancing to `/nano` is still a real product decision: the agent should call out "premise unvalidated" in the summary so the user can decide to ship a probe rather than a full sprint. The gate's job is to reject inventions, not to overrule the user's honest answer.
 
@@ -665,18 +422,19 @@ When `RUN_MODE=report_only`, skip the gate entirely. The brief is saved as the r
 
 ### Phase 7: Next Step
 
-**If `--autopilot` was used** (or the user said "autopilot", "run everything", "ship it end to end") AND the Brief Gate passed:
+If `RUN_MODE=report_only`, return the brief and stop. If `AUTOPILOT=true` and the Brief Gate passed:
 
-> Autopilot active. `/feature` will coordinate /nano, build, /review, /security, /qa, /ship. I'll stop for unresolved scope, safety issues, or required publication approval.
+> Autopilot active. `/nano-feature` will coordinate /nano, build, /nano-review, /security, /qa, /ship. I'll stop for unresolved scope, safety issues, or required publication approval.
 
-Finalize telemetry, then invoke `/feature` without waiting. Pass the completed brief and explicitly request reuse of this active development session, not initialization of a new feature session. `/feature` invokes `/nano` and owns the remaining sprint. Autopilot does not waive `/ship`'s publication authorization.
+Finalize telemetry, then invoke `/nano-feature` without waiting. Pass the completed brief and explicitly request reuse of this active development session, not initialization of a new feature session. `/nano-feature` invokes `/nano` and owns the remaining sprint. Autopilot does not waive `/ship`'s publication authorization.
 
 **If `--autopilot` was used but the Brief Gate failed:** Stop. Ask the one question from Phase 6.6. Do not advance to `/nano`. Do not "decide for the user".
 
 **Otherwise, check if this is an early sprint** (first or second for this project):
 
 ```bash
-ls .nanostack/sessions/ 2>/dev/null | wc -l
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh"
+ls "$NANOSTACK_STORE/sessions/" 2>/dev/null | wc -l
 ```
 
 If 0 or 1 archived sessions (new user), show the sprint guide:
@@ -685,12 +443,12 @@ If 0 or 1 archived sessions (new user), show the sprint guide:
 >
 > 1. `/nano` — I turn this into concrete steps with file names and risks
 > 2. Build the feature
-> 3. `/review` — two-pass code review (structure + adversarial edge cases)
+> 3. `/nano-review` — two-pass code review (structure + adversarial edge cases)
 > 4. `/security` — OWASP audit + secrets scan
 > 5. `/qa` — open the app like a real user; cover the golden path and edge cases
 > 6. `/ship` — PR, CI verification, sprint journal
 >
-> Or say `/think --autopilot` next time and I run everything after you approve the brief.
+> Or say `/nano-think --autopilot` next time and I coordinate the work and ask before publishing.
 
 If 2+ archived sessions (returning user), keep it short:
 
@@ -700,10 +458,10 @@ Wait for the user to invoke `/nano`.
 
 ### Telemetry finalize
 
-Before handing control back to the user (or to `/nano` in autopilot), close out telemetry. Pass `1` as the third arg if the Think Summary you just wrote included a `## What I noticed` observational feedback block (any pattern fired with specific evidence). Pass `0` if it did not, or if the active preset opts out (`eng`). The flag lets us measure how often the observational block fires in the wild without sending any of its content.
+Before handing control back to the user (or to `/nano-feature` in autopilot), close out telemetry. Pass `1` as the third arg if the Think Summary you just wrote included a `## What I noticed` observational feedback block (any pattern fired with specific evidence). Pass `0` if it did not, or if the active preset opts out (`eng`). The flag lets us measure how often the observational block fires in the wild without sending any of its content.
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" think success 0   # 0 = no observational block this brief
 # or, when an observational block was included:
 # [ -f "$_F" ] && . "$_F" think success 1
@@ -712,14 +470,14 @@ unset _F
 
 If the flow aborted (user interrupted, blocked on missing info, error in a phase), pass `abort` or `error` instead of `success`. The third arg is still optional; omit it if the run never got to the Think Summary. The finalize helper is a no-op when telemetry is disabled, stripped, or tier is `off`.
 
-For retro mode (`/think --retro`), same rule applies at the end of the retro brief output.
+For retro mode (`/nano-think --retro`), same rule applies at the end of the retro brief output.
 
 ## Gotchas
 
 - **Don't skip the diagnostic.** It prevents building the wrong thing.
 - **Search Before Building is mandatory.** Phase 1.5 runs before the diagnostic.
-- **/think produces a brief, not a plan.** If you're writing implementation steps, hand off to /nano.
+- **/nano-think produces a brief, not a plan.** If you're writing implementation steps, hand off to /nano.
 - **Calibrate intensity by mode.** Founder pushes hard. Builder respects stated pain.
 - **"Fix this bug" doesn't need six forcing questions.** Skip to the brief when the user already knows what they want.
-- **Always save the brief file.** The markdown brief in `.nanostack/know-how/briefs/` is as important as the JSON artifact. Users share briefs with their team.
+- **Always save the brief file.** The markdown brief in `$NANOSTACK_STORE/know-how/briefs/` is as important as the JSON artifact. Users share briefs with their team.
 - **--retro is standalone.** It does not start a new sprint or invoke /nano. It's a reflection, not a kickoff.

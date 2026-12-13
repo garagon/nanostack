@@ -40,7 +40,7 @@ Aggregated from review/security/qa artifacts across sprints.
 Each issue with frequency count and status (resolved/unresolved).
 
 ## Known Risks
-Open risks flagged by /security or /review that were deferred or unresolved.
+Open risks flagged by /security or /nano-review that were deferred or unresolved.
 
 ## Unresolved Tensions
 Cross-skill conflicts (e.g., review says X, security says Y) that lack consistent resolution.

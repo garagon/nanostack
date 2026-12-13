@@ -8,6 +8,7 @@ set -e
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TEMPLATE_ROOT="$REPO_ROOT/examples/custom-stack-template"
+. "$REPO_ROOT/bin/lib/phases.sh"
 
 PASS=0
 FAIL=0
@@ -111,8 +112,8 @@ for stack_dir in "${stack_dirs[@]}"; do
       fail "$stack_name/$skill_name path '$skill_path' does not exist"
       continue
     fi
-    if [ ! -f "$full_path/SKILL.md" ]; then
-      fail "$stack_name/$skill_name $skill_path/SKILL.md missing"
+    if [ ! -f "$full_path/SKILL.md.in" ]; then
+      fail "$stack_name/$skill_name $skill_path/SKILL.md.in missing"
       continue
     fi
     # Skill directory basename matches manifest name.
@@ -122,7 +123,7 @@ for stack_dir in "${stack_dirs[@]}"; do
       ok "$stack_name/$skill_name path basename matches manifest name"
     fi
     # SKILL.md frontmatter name matches.
-    fm_name=$(awk '/^---[[:space:]]*$/{f++; next} f==1' "$full_path/SKILL.md" \
+    fm_name=$(awk '/^---[[:space:]]*$/{f++; next} f==1' "$full_path/SKILL.md.in" \
       | grep -E '^name:[[:space:]]' | head -1 | sed 's/^name:[[:space:]]*//')
     if [ "$fm_name" = "$skill_name" ]; then
       ok "$stack_name/$skill_name SKILL.md frontmatter name matches"
@@ -130,8 +131,7 @@ for stack_dir in "${stack_dirs[@]}"; do
       fail "$stack_name/$skill_name SKILL.md frontmatter name is '$fm_name', expected '$skill_name'"
     fi
     # SKILL.md frontmatter concurrency matches manifest.
-    fm_conc=$(awk '/^---[[:space:]]*$/{f++; next} f==1' "$full_path/SKILL.md" \
-      | grep -E '^concurrency:[[:space:]]' | head -1 | sed 's/^concurrency:[[:space:]]*//')
+    fm_conc=$(nano_skill_field "$full_path/SKILL.md.in" concurrency) || fm_conc=""
     if [ "$fm_conc" = "$concurrency" ]; then
       ok "$stack_name/$skill_name concurrency matches manifest"
     else

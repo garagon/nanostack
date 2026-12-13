@@ -13,8 +13,8 @@
 #     committed under examples/ (these are runtime, never repo).
 #   - Bash files pass `bash -n`, JS files pass `node --check`.
 #   - HTML files include <title> and a viewport meta tag.
-#   - Each README has at least one prompt mention of /think,
-#     /feature, or /nano.
+#   - Each README has at least one prompt mention of /nano-think,
+#     /nano-feature, or /nano.
 #
 # Skipped on purpose:
 #   - examples/custom-skill-template/ — different archetype (a
@@ -120,10 +120,10 @@ check_readme_contract() {
   # At least one prompt mention. The contract says every README must
   # ship a literal prompt the user can paste. Loose grep on the
   # slash-command names; specific phrasing is up to the example.
-  if grep -qE "/think|/feature|/nano" "$readme"; then
-    ok "$dir: README mentions /think, /feature, or /nano"
+  if grep -qE "/nano-think|/nano-feature|/nano" "$readme"; then
+    ok "$dir: README mentions /nano-think, /nano-feature, or /nano"
   else
-    ng "$dir: README has no /think /feature /nano prompt"
+    ng "$dir: README has no /nano-think /nano-feature /nano prompt"
   fi
 }
 

@@ -1,6 +1,6 @@
 # Extending Nanostack
 
-Add your own skills that plug into Nanostack's workflow. Your skills save artifacts, read what other skills produced, and compose with `/think`, `/review`, and `/ship`. Multiple skills can compose into a custom workflow stack that gates `/ship` on its own evidence.
+Add your own skills that plug into Nanostack's workflow. Your skills save artifacts, read what other skills produced, and compose with `/nano-think`, `/nano-review`, and `/ship`. Multiple skills can compose into a custom workflow stack that gates `/ship` on its own evidence.
 
 ## Two starting points
 
@@ -16,7 +16,7 @@ Add your own skills that plug into Nanostack's workflow. Your skills save artifa
 > bin/check-custom-skill.sh .nanostack/skills/license-audit
 > ```
 >
-> The first command scaffolds a working skill from the bundled template, registers it as a custom phase, and rewrites every helper path to be self-contained. It writes to the same store path the lifecycle scripts read from (your repo root's `.nanostack/`, or `$HOME/.nanostack/` outside git), so the skill is visible whether you invoke the tool from the project root or a subdirectory. The second runs a check that covers `SKILL.md` frontmatter shape, the frontmatter `name:` matches the directory, `agents/openai.yaml` has the required discovery keys, the `display_name` is consistent with the skill, `bash -n` on helpers, registration in config, no leaked example paths, and a `save-artifact` + `find-artifact` round-trip. Restart your agent and `/license-audit` is live.
+> The first command copies the bundled template, activates `SKILL.md.in` as `SKILL.md`, and registers a custom phase. It writes to the same store path the lifecycle scripts read from (your repo root's `.nanostack/`, or `$HOME/.nanostack/` outside git), so the skill is visible whether you invoke the tool from the project root or a subdirectory. The second runs a check that covers `SKILL.md` frontmatter shape, the frontmatter `name:` matches the directory, `agents/openai.yaml` has the required discovery keys, the `display_name` is consistent with the skill, `bash -n` on helpers, registration in config, no leaked example paths, and a `save-artifact` + `find-artifact` round-trip. Registration makes the phase available to Nanostack. To call it as a skill, expose that directory to the client as well. See the [project example](examples/custom-skill-template/README.md#use-it-from-your-agent).
 >
 > To scaffold from a different template instead of the bundled default, pass `--from <template-dir>` (for example `bin/create-skill.sh my-skill --from path/to/template`).
 >
@@ -95,6 +95,8 @@ writes artifacts, using a `/deploy` skill that verifies a deploy after
 validated skill also needs the `agents/openai.yaml` file the scaffolder
 writes, so use `bin/create-skill.sh` for anything you intend to ship.
 
+Use `name` and `description` for discovery. Put workflow details in `metadata` as strings, using **phase IDs** like `review`, not public commands like `/nano-review`. The loader also reads older top-level `concurrency`, `depends_on` and `estimated_tokens` fields. Use one format per field.
+
 ### 1. Create the skill file
 
 Custom skills live under the store's `skills/` directory (the scaffolder
@@ -109,7 +111,11 @@ Create `.nanostack/skills/deploy/SKILL.md`:
 ```yaml
 ---
 name: deploy
-description: Verify deploy health after shipping. Checks endpoint status, response times and error rates. Triggers on /deploy.
+description: Verify deployment health after shipping. Check response times and error rates.
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "ship"
+  nanostack-estimated-tokens: "200"
 ---
 
 # /deploy - Post-deploy verification
@@ -189,9 +195,9 @@ That's it. Your skill reads what /ship produced and acts on it. The artifact it 
 Every skill saves a JSON file to `.nanostack/<phase>/<timestamp>.json`. This is how skills communicate:
 
 ```
-/think  saves →  .nanostack/think/20260329-140000.json
+/nano-think  saves →  .nanostack/think/20260329-140000.json
 /nano   saves →  .nanostack/plan/20260329-143000.json
-/review saves →  .nanostack/review/20260329-150000.json
+/nano-review saves →  .nanostack/review/20260329-150000.json
 /deploy saves →  .nanostack/deploy/20260329-160000.json  ← your custom skill
 ```
 
@@ -231,7 +237,7 @@ Your skill reads artifacts    →    Does its work    →    Saves its own artif
      (find-artifact.sh)                                    (save-artifact.sh)
 ```
 
-Any skill can read any other skill's artifact. This is how nanostack skills cross-reference: /review reads /security findings, /security reads /review findings. Your skills work the same way.
+Any skill can read any other skill's artifact. This is how nanostack skills cross-reference: /nano-review reads /security findings, /security reads /nano-review findings. Your skills work the same way.
 
 ## Composing with nanostack
 
@@ -239,20 +245,20 @@ Your skills don't replace nanostack's workflow. They extend it. Common patterns:
 
 ### Before the sprint
 
-Your skill runs before /think to gather context:
+Your skill runs before /nano-think to gather context:
 
 ```
-/research-market → /think → /nano → build → /review → /ship
+/research-market → /nano-think → /nano → build → /nano-review → /ship
 ```
 
-Example: a `/research-market` skill that pulls competitor data. /think reads the research artifact to make better scope decisions.
+Example: a `/research-market` skill that pulls competitor data. /nano-think reads the research artifact to make better scope decisions.
 
 ### During the sprint
 
 Your skill slots into the middle:
 
 ```
-/think → /nano → build → /review → /your-skill → /ship
+/nano-think → /nano → build → /nano-review → /your-skill → /ship
 ```
 
 Example: a `/compliance` skill that checks regulatory requirements after review but before shipping.
@@ -262,17 +268,17 @@ Example: a `/compliance` skill that checks regulatory requirements after review 
 Your skill runs after /ship:
 
 ```
-/think → /nano → build → /review → /ship → /deploy → /monitor
+/nano-think → /nano → build → /nano-review → /ship → /deploy → /monitor
 ```
 
 Example: the /deploy skill above, or a `/monitor` skill that watches error rates for 24 hours.
 
 ### Parallel with nanostack
 
-Your skill runs alongside /review, /qa and /security:
+Your skill runs alongside /nano-review, /qa and /security:
 
 ```
-/think → /nano → build ─┬─ /review
+/nano-think → /nano → build ─┬─ /nano-review
                         ├─ /qa
                         ├─ /security
                         └─ /your-skill   ← runs in parallel
@@ -294,7 +300,7 @@ marketing/
 
 Config: `{"custom_phases": ["audience", "content-plan", "campaign"]}`
 
-Workflow: `/think → /audience → /content-plan → /nano → build → /review → /ship`
+Workflow: `/nano-think → /audience → /content-plan → /nano → build → /nano-review → /ship`
 
 /audience saves audience research. /content-plan reads it and creates a content calendar. /nano plans the implementation. Standard nanostack skills handle the rest.
 
@@ -325,9 +331,9 @@ data/
 
 Config: `{"custom_phases": ["explore", "hypothesis", "model", "validate"]}`
 
-Workflow: `/think → /explore → /hypothesis → /model → /validate → /review → /ship`
+Workflow: `/nano-think → /explore → /hypothesis → /model → /validate → /nano-review → /ship`
 
-Each skill saves its findings. /validate reads what /model produced and runs statistical tests. /review checks the code quality of the pipeline.
+Each skill saves its findings. /validate reads what /model produced and runs statistical tests. /nano-review checks the code quality of the pipeline.
 
 ### Design
 
@@ -341,9 +347,9 @@ design/
 
 Config: `{"custom_phases": ["research", "wireframe", "prototype", "usability"]}`
 
-Workflow: `/think → /research → /wireframe → /prototype → /usability → /nano → build → /review → /ship`
+Workflow: `/nano-think → /research → /wireframe → /prototype → /usability → /nano → build → /nano-review → /ship`
 
-/think challenges the design brief. /research produces user personas. Each subsequent skill reads the previous one's artifact.
+/nano-think challenges the design brief. /research produces user personas. Each subsequent skill reads the previous one's artifact.
 
 ## SKILL.md format
 

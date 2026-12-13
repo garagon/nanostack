@@ -1,15 +1,15 @@
 {
   "host": "gemini",
   "schema_version": "1",
-  "last_verified": "2026-12-13",
+  "last_verified": "2026-12-12",
   "verification": {
     "method": "manual",
-    "evidence": "Gemini CLI 0.73.0 enabled the locally linked extension in an isolated home. Its skills list reported eight enabled skills. No blocking hooks installed or model-driven sprint tested."
+    "evidence": "Gemini CLI 0.73.0 skills list reported all 13 skills enabled after setup --host gemini and, separately, in an isolated home with a linked extension. No blocking hooks installed or model-driven sprint tested."
   },
-  "skill_discovery": "extension",
+  "skill_discovery": "native",
   "bash_guard": "instructions_only",
   "write_guard": "instructions_only",
   "phase_gate": "instructions_only",
-  "install_target": "gemini extension",
+  "install_target": "~/.agents/skills/<name>/",
   "doctor_checks": ["commands"]
 }

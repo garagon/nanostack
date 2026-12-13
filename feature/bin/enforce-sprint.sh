@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# enforce-sprint.sh — PreToolUse hook for /feature
+# enforce-sprint.sh — PreToolUse hook for /nano-feature
 # Blocks git commit if review, security, or qa artifacts are missing.
 # Forces the agent to run the full sprint before shipping.
 set -e
@@ -57,17 +57,17 @@ done
 if [ -n "$MISSING" ]; then
   echo "BLOCKED [FEATURE] Sprint phases incomplete: $MISSING"
   echo ""
-  echo "The /feature command requires a full sprint before committing."
+  echo "The /nano-feature command requires a full sprint before committing."
   echo "Missing phases: $MISSING"
   echo ""
   echo "Run these skills first:"
   for phase in $MISSING; do
     phase_clean=$(echo "$phase" | tr -d ',')
     case "$phase_clean" in
-      plan)     echo "  - Use Skill tool: skill=\"nano\"" ;;
-      review)   echo "  - Use Skill tool: skill=\"review\"" ;;
-      security) echo "  - Use Skill tool: skill=\"security\"" ;;
-      qa)       echo "  - Use Skill tool: skill=\"qa\"" ;;
+      plan)     echo "  - Run /nano" ;;
+      review)   echo "  - Run /nano-review" ;;
+      security) echo "  - Run /security" ;;
+      qa)       echo "  - Run /qa" ;;
     esac
   done
   exit 1

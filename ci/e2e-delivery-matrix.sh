@@ -250,7 +250,7 @@ cell_full_trio_releases_ship() {
 # ─── Cell 7: guided next-step has no slash commands ───────────────────
 # next-step.sh --json reads .profile and shapes user_message
 # accordingly. In guided, the message must read like a plain
-# sentence — no "/review", no "/security", no "/ship".
+# sentence — no "/nano-review", no "/security", no "/ship".
 
 cell_guided_next_step_no_slash() {
   new_project "cell7"
@@ -260,7 +260,7 @@ cell_guided_next_step_no_slash() {
   out=$("$REPO/bin/next-step.sh" --json 2>/dev/null)
   msg=$(echo "$out" | jq -r .user_message)
   assert_eq "guided profile propagated"      "guided" "$(echo "$out" | jq -r .profile)"
-  assert_not_contains "guided user_message has no /review"   "/review"   "$msg"
+  assert_not_contains "guided user_message has no /nano-review"   "/nano-review"   "$msg"
   assert_not_contains "guided user_message has no /security" "/security" "$msg"
   assert_not_contains "guided user_message has no /qa"       "/qa"       "$msg"
   assert_not_contains "guided user_message has no /ship"     "/ship"     "$msg"
@@ -285,7 +285,7 @@ cell_professional_next_step_uses_slash() {
   out=$("$REPO/bin/next-step.sh" --json 2>/dev/null)
   msg=$(echo "$out" | jq -r .user_message)
   assert_eq "professional profile propagated" "professional" "$(echo "$out" | jq -r .profile)"
-  assert_contains "professional user_message names /review" "/review" "$msg"
+  assert_contains "professional user_message names /nano-review" "/nano-review" "$msg"
 }
 
 # ─── Cell 9: leaf symlink adversarial (post-PR C) ─────────────────────

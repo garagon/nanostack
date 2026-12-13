@@ -171,7 +171,7 @@ print_block() {
   echo "Action: complete these phases before committing:"
   for phase in $missing; do
     case "$phase" in
-      review)   echo "  /review   — Code review" ;;
+      review)   echo "  /nano-review   — Code review" ;;
       security) echo "  /security — Security audit" ;;
       qa)       echo "  /qa       — Testing" ;;
       # PR 4 of the 2026-05-10 audit made the gate graph-aware, so the
@@ -193,14 +193,14 @@ print_warning() {
   echo "A plan artifact exists for this project. Consider running:"
   for phase in $missing; do
     case "$phase" in
-      review)   echo "  /review   — Code review" ;;
+      review)   echo "  /nano-review   — Code review" ;;
       security) echo "  /security — Security audit" ;;
       qa)       echo "  /qa       — Testing" ;;
       *)        echo "  /$phase — custom workflow phase (run its skill)" ;;
     esac
   done
   echo ""
-  echo "Proceeding anyway (no active session). Use /feature or /think --autopilot for enforced sprints."
+  echo "Proceeding anyway (no active session). Use /nano-feature or /nano-think --autopilot for enforced sprints."
 }
 
 # ─── Method 1: Session-based detection (hard enforcement) ───
@@ -216,7 +216,7 @@ if [ -f "$SESSION_FILE" ]; then
 
     # Skip if no phases have started (session just initialized). The
     # filter excludes synthetic entries (source: "feature-skip" or
-    # similar markers) so a /feature session that pre-seeded think as
+    # similar markers) so a /nano-feature session that pre-seeded think as
     # completed at init does not activate the gate before /plan runs.
     # Codex caught the premature-block regression on the PR 4
     # thirteenth review pass.

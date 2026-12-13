@@ -14,9 +14,9 @@ No build step. No dependencies. Skills use symlinks and take effect immediately.
 ## Project Structure
 
 ```
-think/         /think skill (product thinking, forcing questions)
+think/         /nano-think skill (product thinking, forcing questions)
 plan/          /nano skill (planning, specs by scope)
-review/        /review skill (two-pass code review, scope drift)
+review/        /nano-review skill (two-pass code review, scope drift)
 qa/            /qa skill (browser, API, CLI testing)
 security/      /security skill (OWASP, STRIDE, variant analysis)
 ship/          /ship skill (PR, CI, deploy, sprint journal)

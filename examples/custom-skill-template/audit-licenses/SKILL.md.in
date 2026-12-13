@@ -1,0 +1,89 @@
+---
+name: audit-licenses
+description: "List dependency licenses by family and flag missing licenses or copyleft terms for human review."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: ""
+  nanostack-estimated-tokens: "180"
+---
+
+# /audit-licenses: Dependency License Audit
+
+Flag unknown and copyleft licenses in direct dependencies for human review. This is an example policy, not a legal conclusion. The team needs to know that before shipping.
+
+This is an example custom skill. It shows the patterns every nanostack-compatible skill follows: detect the project, do the work, save an artifact so future skills can read it.
+
+## Process
+
+### 0. Resolve paths (host-agnostic)
+
+Each command may run in a fresh shell. Run commands from the project. Use the trusted checkout named by `NANOSTACK_ROOT` or the user installation saved by setup. Set `NANOSTACK_ROOT` explicitly for a project-only install. Only run helpers from the trusted installed skill; set `SKILL_DIR` if it lives outside the Nanostack store.
+
+### 1. Check registration
+
+The scaffolder registers the phase by default. If it is missing, ask the user to register it before running the audit. Do not modify the project configuration during a read-only phase.
+
+```bash
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
+jq -e '(.custom_phases // []) | index("audit-licenses") != null' "$NANOSTACK_STORE/config.json" >/dev/null || exit 1
+```
+
+### 2. Resolve context
+
+Load whatever upstream context exists for this phase. The resolver knows about `audit-licenses` because step 1 verified its registration:
+
+```bash
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+"$NANOSTACK_ROOT/bin/resolve.sh" audit-licenses
+```
+
+Output includes `phase_kind: "custom"` and `upstream_artifacts` driven by the phase's `metadata.nanostack-depends-on` or the `depends_on` list in its configured phase graph. Empty upstream is normal for a custom skill that does not declare dependencies: saving an artifact in step 3 still works.
+
+### 3. Run the audit and save the result
+
+Check what kind of project this is and read its dependency manifest. The helper lives next to this `SKILL.md`:
+
+```bash
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
+SKILL_DIR="${SKILL_DIR:-$NANOSTACK_STORE/skills/audit-licenses}"
+if [ -f package.json ]; then
+  stack=node
+elif [ -f requirements.txt ] || [ -f pyproject.toml ]; then
+  stack=python
+elif [ -f go.mod ]; then
+  stack=go
+else
+  echo "No supported manifest found (package.json, requirements.txt, pyproject.toml, go.mod)."
+  exit 1
+fi
+result=$("$SKILL_DIR/bin/audit.sh" "$stack") || exit 1
+artifact=$(printf '%s\n' "$result" | jq -ce '
+  .status = (if .counts.strong_copyleft > 0 or .counts.unknown > 0 then "WARN" else "OK" end)
+  | .headline = "Dependencies: \(.counts.total). GPL/AGPL: \(.counts.strong_copyleft). Unknown: \(.counts.unknown)."
+  | {phase:"audit-licenses", summary:., context_checkpoint:{summary:.headline}}
+') || exit 1
+"$NANOSTACK_ROOT/bin/save-artifact.sh" audit-licenses "$artifact" || exit 1
+printf '%s\n' "$artifact" | jq .summary
+```
+
+The saved summary includes `counts` and `flagged`. Report unknown licenses separately.
+
+The artifact lives at `$NANOSTACK_STORE/audit-licenses/<timestamp>.json`. Other skills can find it with `"$NANOSTACK_ROOT/bin/find-artifact.sh" audit-licenses 30`.
+
+### 4. Headline
+
+Close with one summary line, same format as the built-in skills:
+
+```
+[audit-licenses] OK: 47 deps scanned, 0 GPL/AGPL flagged.
+```
+
+Use `WARN` instead of `OK` when a license is unknown or a GPL/AGPL dependency is flagged.
+
+## Gotchas
+
+- This skill only inspects manifest files. Transitive dependencies inside `node_modules/`, `vendor/`, or `.venv/` are not walked. For deep audits use a dedicated tool like `license-checker` (npm) or `pip-licenses`.
+- "Permissive" here means MIT, BSD, Apache-2.0, ISC. "Weak copyleft" means LGPL, MPL. "Strong copyleft" means GPL, AGPL.
+- Unknown licenses are not assumed permissive. They are flagged as `unknown` and the user decides.

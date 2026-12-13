@@ -113,9 +113,9 @@ if [ -d .git ]; then
 
   # Check if setup needs re-run
   CHANGED=$(git diff --name-only "$BEFORE".."$AFTER")
-  if echo "$CHANGED" | grep -qE '^setup$|^commands/|/agents/openai\.yaml$'; then
+  if echo "$CHANGED" | grep -qE '^setup$|^commands/|^skills/|/SKILL\.md$|/agents/openai\.yaml$'; then
     printf "\n%b Setup changed, re-running...\n" "$STEP"
-    ./setup
+    ./setup --host configured
   else
     printf "\n%b No setup changes needed.\n" "$STEP"
   fi
@@ -129,7 +129,7 @@ else
   if command -v npx >/dev/null 2>&1; then
     npx skills add garagon/nanostack -g --full-depth 2>&1
     printf "\n%b Re-running setup...\n" "$STEP"
-    ./setup
+    ./setup --host configured
     print_repair_hint
     printf "%b Done.\n" "$STEP"
   else

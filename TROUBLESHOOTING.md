@@ -25,7 +25,7 @@ If your symptom is not here, open an issue: https://github.com/garagon/nanostack
 
 ## Slash commands do not appear in my agent
 
-You ran `setup` (or `npx create-nanostack`) and the script printed `nanostack ready`, but typing `/think` or `/nano-help` does not work.
+You ran `setup` (or `npx create-nanostack`) and the script printed `nanostack ready`, but typing `/nano-think` or `/nano-help` does not work.
 
 **1. Did you restart your agent after install?**
 
@@ -51,14 +51,11 @@ You should see your agent in the `agents` array. If the file does not exist, the
 # Claude Code
 ls ~/.claude/skills/
 
-# Codex / OpenCode
+# Codex / Cursor / Gemini CLI / OpenCode
 ls ~/.agents/skills/
-
-# Cursor
-ls .cursor/rules/
 ```
 
-If the directory is empty or `nanostack` is missing, re-run setup.
+Look for `nano-think`, `nano-feature` and `nano-review`, or their configured aliases. After updating your checkout, run `./setup --host <host>` again to refresh links.
 
 **4. Skill name conflict?**
 
@@ -116,12 +113,12 @@ You tried to `git commit` and saw:
 BLOCKED [PHASE-GATE] Sprint phases incomplete: review, security, qa
 ```
 
-**Why:** when a sprint is active in this project, nanostack blocks commits until `/review`, `/security`, and `/qa` have been run with fresh artifacts. This prevents shipping unreviewed code by accident.
+**Why:** when a sprint is active in this project, nanostack blocks commits until `/nano-review`, `/security`, and `/qa` have been run with fresh artifacts. This prevents shipping unreviewed code by accident.
 
 **Resolve:** complete the missing phases:
 
 ```
-/review
+/nano-review
 /security
 /qa
 ```
@@ -176,7 +173,7 @@ kill $(lsof -ti:3000)
 
 nanostack is shell-based and needs a POSIX environment.
 
-**Recommended:** install [Git for Windows](https://git-scm.com/downloads/win). It includes Git Bash, which Claude Code and most other agents use internally for shell commands. With Git Bash, the setup script and all `bin/*.sh` scripts work without changes.
+**Recommended:** install [Git for Windows](https://git-scm.com/downloads/win). It includes Git Bash, which Claude Code and most other agents use internally for shell commands. The skill catalog requires symbolic links. If `skills/nano-think` is a text file rather than a directory link, use a fresh clone inside WSL.
 
 **Alternative:** WSL (Windows Subsystem for Linux). Install your favorite distro from the Microsoft Store, then install nanostack inside WSL.
 
@@ -186,13 +183,13 @@ nanostack is shell-based and needs a POSIX environment.
 npx create-nanostack
 ```
 
-This handles install via Node and avoids most shell-specific issues. You will lose access to a few advanced bin scripts that require bash directly, but the core sprint flow (`/think` through `/ship`) works.
+This handles install via Node and avoids most shell-specific issues. You will lose access to a few advanced bin scripts that require bash directly, but the core sprint flow (`/nano-think` through `/ship`) works.
 
 ---
 
 ## I started a sprint and got stuck halfway
 
-A `/think` or `/nano` ran, but you closed the terminal or the agent crashed before finishing.
+A `/nano-think` or `/nano` ran, but you closed the terminal or the agent crashed before finishing.
 
 **Resume from where you left off:**
 
@@ -221,23 +218,14 @@ The session moves to `.nanostack/sessions/` and a fresh session can start.
 
 ## Skill name conflicts with another set (gstack, superpowers)
 
-Both nanostack and gstack ship a `/review`, `/security`, etc. The agent loads whichever it finds first.
-
-**See current names:**
+Use `nano-think`, `nano-feature` and `nano-review` for Nanostack. If a different command still shares a name with another tool, give the Nanostack skill an alias. From the checkout:
 
 ```bash
-~/.claude/skills/nanostack/setup --list
+./setup --list
+./setup --rename "nano-review=team-review"
 ```
 
-**Rename the conflicting nanostack skills:**
-
-```bash
-~/.claude/skills/nanostack/setup --rename "review=nano-review,security=nano-security"
-```
-
-Renames persist between updates. Restore originals with `--rename reset`.
-
-The gstack/superpowers commands are not modified. Only nanostack's are renamed.
+Restart the session and select `team-review`. This keeps the other tool's command intact. Run `./setup --rename reset` to restore the default names. For a project-only installation, use `--local` from the project directory.
 
 ---
 
@@ -273,7 +261,7 @@ npm config set https-proxy http://proxy.example.com:8080
 
 ## The agent runs the same skill twice in autopilot
 
-Autopilot ran `/review`, then ran `/review` again. This usually means the first run did not save its artifact.
+Autopilot ran `/nano-review`, then ran `/nano-review` again. This usually means the first run did not save its artifact.
 
 **Check what the sprint thinks happened:**
 
@@ -301,12 +289,12 @@ If this keeps happening across sprints, file an issue with the audit log excerpt
 
 ## The telemetry opt-in prompt never appears on a fresh install
 
-You installed nanostack and ran `/think` on a fresh machine, but the opt-in prompt (community / anonymous / off) never showed up. You want to know which branch of the detection logic fired.
+You installed nanostack and ran `/nano-think` on a fresh machine, but the opt-in prompt (community / anonymous / off) never showed up. You want to know which branch of the detection logic fired.
 
 Set `NANOSTACK_DEBUG=1` and run any skill. One line is printed to stderr explaining which decision was taken and why.
 
 ```sh
-NANOSTACK_DEBUG=1 /think "test"
+NANOSTACK_DEBUG=1 /nano-think "test"
 # [telemetry:prompt] skip=0 reason=fresh-install caller-should-prompt=yes
 # or
 # [telemetry:prompt] skip=1 reason=marker-present path=~/.nanostack/.telemetry-prompted
@@ -316,7 +304,7 @@ NANOSTACK_DEBUG=1 /think "test"
 
 Three possible outcomes:
 
-- `skip=0 reason=fresh-install`: detection worked, the prompt should appear on the next skill run. If it still does not, check that the skill you ran actually calls the prompt (today only `/think` does).
+- `skip=0 reason=fresh-install`: detection worked, the prompt should appear on the next skill run. If it still does not, check that the skill you ran actually calls the prompt (today only `/nano-think` does).
 - `skip=1 reason=marker-present`: the marker file `~/.nanostack/.telemetry-prompted` already exists, so you were prompted in a prior run. Delete the marker and re-run if you want to see the prompt again.
 - `skip=1 reason=pre-v5`: detection thinks you had a nanostack install from before April 2026. Contents of `~/.nanostack/` include at least one entry whose mtime predates the V5 merge. Confirm by running `ls -la ~/.nanostack/` and checking dates. If the classification is wrong (files were touched by a backup or restore that reset mtimes), delete the marker and re-run.
 

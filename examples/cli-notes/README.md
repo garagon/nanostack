@@ -57,36 +57,36 @@ Pick one of the three feature prompts below.
 
 ## Prompt to try
 
-Each prompt fits one sprint of about 5 to 15 minutes. They are ordered by difficulty. Use `/feature` for a fast-path autopilot run, or `/think` if you want the agent to challenge scope first.
+Each prompt fits one sprint of about 5 to 15 minutes. They are ordered by difficulty. Use `/nano-feature` for a fast-path autopilot run, or `/nano-think` if you want the agent to challenge scope first.
 
 **Easiest. Reverse chronological list.**
 
 ```
-/feature Add a `--list` flag (or `notes.sh list --reverse`) that prints saved notes in reverse chronological order, newest first. Keep storage format unchanged.
+/nano-feature Add a `--list` flag (or `notes.sh list --reverse`) that prints saved notes in reverse chronological order, newest first. Keep storage format unchanged.
 ```
 
 **Medium. Search by keyword.**
 
 ```
-/feature Add a `notes.sh search "<term>"` command that prints every note whose text contains the term, case-insensitive. The original `list` command must keep working.
+/nano-feature Add a `notes.sh search "<term>"` command that prints every note whose text contains the term, case-insensitive. The original `list` command must keep working.
 ```
 
 **Higher pushback. Delete a note.**
 
 ```
-/think I want to delete a single note. Push back if you think this is more complex than it sounds. Find the smallest version that does not corrupt the file or accidentally erase too much.
+/nano-think I want to delete a single note. Push back if you think this is more complex than it sounds. Find the smallest version that does not corrupt the file or accidentally erase too much.
 ```
 
-Delete is the interesting one. There is no obvious primary key, ordering matters, and a naive implementation can clobber the wrong line. A good `/think` will surface those before `/nano` writes any code.
+Delete is the interesting one. There is no obvious primary key, ordering matters, and a naive implementation can clobber the wrong line. A good `/nano-think` will surface those before `/nano` writes any code.
 
 ## Expected Nanostack flow
 
 In about 5 to 15 minutes you should see:
 
-1. `/think` (or `/feature`'s implicit think) names the smallest version. For the search feature it should ask whether case-insensitive is required and whether multi-word matches are in scope.
+1. `/nano-think` (or `/nano-feature`'s implicit think) names the smallest version. For the search feature it should ask whether case-insensitive is required and whether multi-word matches are in scope.
 2. `/nano` writes a plan that lists every file it will touch. For all three feature ideas this should be exactly one file (`notes.sh`).
 3. The agent edits `notes.sh`. No new files unless the plan said otherwise.
-4. `/review` reports on the diff. Look for a one-line summary plus any auto-fixed items (formatting, exit codes, missing quotes).
+4. `/nano-review` reports on the diff. Look for a one-line summary plus any auto-fixed items (formatting, exit codes, missing quotes).
 5. `/security` rates the change. With no network and no shell injection surface it should land at A.
 6. `/qa` actually runs the script with sample input and confirms the new behavior works AND the existing commands still pass.
 7. `/ship` closes the sprint.
@@ -109,9 +109,9 @@ If any of these is false, the example or the install needs attention. Run `/nano
 
 ## What this teaches
 
-- How `/think` reframes a vague CLI request ("delete a note") into a smaller, safer first version (delete by line number, with a confirmation prompt).
+- How `/nano-think` reframes a vague CLI request ("delete a note") into a smaller, safer first version (delete by line number, with a confirmation prompt).
 - How `/nano` constrains scope to one file and produces a plan that survives the diff later.
-- How `/review` catches CLI-specific edge cases: missing quotes, exit codes, behavior on empty input, behavior when `notes.txt` does not exist.
+- How `/nano-review` catches CLI-specific edge cases: missing quotes, exit codes, behavior on empty input, behavior when `notes.txt` does not exist.
 - How `/qa` exercises a CLI with real arguments instead of "looks correct on read".
 - How nanostack stays inside this directory and never silently rewrites your shell config or other tools.
 

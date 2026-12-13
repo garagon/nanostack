@@ -138,15 +138,14 @@ flow_install_isolated() {
   # setup --host claude
   ( export HOME="$home"; cd "$home/.claude/skills/nanostack" && ./setup --host claude >/dev/null 2>&1 )
   assert_true "claude: nanostack symlink resolves" test -d "$home/.claude/skills/nanostack"
-  assert_true "claude: think skill linked"          test -L "$home/.claude/skills/think"
+  assert_true "claude: nano-think skill linked"          test -L "$home/.claude/skills/nano-think"
   assert_true "claude: nano skill linked"           test -L "$home/.claude/skills/nano"
   assert_true "claude: ship skill linked"           test -L "$home/.claude/skills/ship"
 
-  # setup --host codex creates a separate skills folder.
+  # Codex reads the same public names as the other portable hosts.
   ( export HOME="$home"; cd "$home/.claude/skills/nanostack" && ./setup --host codex >/dev/null 2>&1 )
-  assert_true "codex: skills root created"      test -d "$home/.codex/skills"
-  assert_true "codex: per-skill symlinks created" \
-    bash -c "ls '$home/.codex/skills/' 2>/dev/null | grep -q '^nanostack-'"
+  assert_true "codex: skills root created" test -d "$home/.agents/skills"
+  assert_true "codex: per-skill symlinks created" test -L "$home/.agents/skills/nano-doctor"
 
   # No project registry should be created without explicit opt-in.
   assert_false "no projects registry without opt-in" \
@@ -635,12 +634,14 @@ flow_custom_skill_template_copy() {
   git init -q
 
   cp -R "$REPO/examples/custom-skill-template/audit-licenses" "$skills_root/audit-licenses"
+  mv "$skills_root/audit-licenses/SKILL.md.in" "$skills_root/audit-licenses/SKILL.md"
 
   assert_true "copied SKILL.md does not embed the repo example path" \
     bash -c "! grep -qE '\\./examples/custom-skill-template/' '$skills_root/audit-licenses/SKILL.md'"
 
-  assert_true "copied SKILL.md uses NANOSTACK_ROOT and SKILL_DIR env vars" \
-    bash -c "grep -qE 'NANOSTACK_ROOT=.*HOME' '$skills_root/audit-licenses/SKILL.md' && grep -qE 'SKILL_DIR=.*HOME' '$skills_root/audit-licenses/SKILL.md'"
+  assert_true "copied SKILL.md resolves the checkout from setup and the skill from the store" \
+    bash -c 'grep -qE "NANOSTACK_ROOT=.*HOME" "$1" && grep -qE "SKILL_DIR=.*NANOSTACK_STORE" "$1"' \
+    _ "$skills_root/audit-licenses/SKILL.md"
 
   assert_true 'copied SKILL.md does NOT hardcode ~/.claude/skills/nanostack/bin paths' \
     bash -c "! grep -qE '~/\\.claude/skills/nanostack/bin/(resolve|save-artifact|find-artifact)\\.sh' '$skills_root/audit-licenses/SKILL.md'"
@@ -699,34 +700,39 @@ flow_custom_skill_template_copy() {
   assert_true "saved artifact has the expected phase field" \
     bash -c "jq -e '.phase == \"audit-licenses\"' '$found' >/dev/null"
 
-  # Fresh-shell simulation: extract each ```bash snippet from SKILL.md
-  # and run it in its own bash -c (no inherited env, no exported vars
-  # from a previous step). This reproduces what Claude Code does on
-  # every Bash tool call. Each helper-invoking snippet must succeed
-  # without relying on state from earlier blocks.
-  local skill_md="$skills_root/audit-licenses/SKILL.md"
-  local resolve_snippet
-  resolve_snippet=$( awk '
-    /^```bash$/ { capture=1; buf=""; next }
-    /^```$/ && capture { if (buf ~ /resolve\.sh/) { print buf; capture=0; exit } capture=0; next }
-    capture { buf = buf $0 "\n" }
-  ' "$skill_md" )
-  assert_true "fresh-shell snippet for /resolve runs (NANOSTACK_ROOT survives without prior export)" \
-    env -i HOME="$HOME" PATH="$PATH" \
-    bash -c "cd '$proj' && export NANOSTACK_STORE='$proj/.nanostack' && NANOSTACK_ROOT='$REPO' && $resolve_snippet >/dev/null 2>&1"
+  # Run the copied instructions as separate tool calls. Use a fresh
+  # project, so the manually saved artifact above cannot satisfy this test.
+  unset NANOSTACK_STORE
+  local home="$TMP_ROOT/template home" fresh="$TMP_ROOT/template project"
+  mkdir -p "$home" "$fresh"
+  cd "$fresh" || { assert_true "enter the fresh project" false; return 1; }
+  git init -q
+  cp "$proj/package.json" .
+  assert_true "configure a client without a Claude install" \
+    env -i HOME="$home" PATH="$PATH" "$REPO/setup" --host codex
+  assert_true "install the copied template in the resolved project store" \
+    env -i HOME="$home" PATH="$PATH" "$REPO/bin/create-skill.sh" audit-licenses --from "$skills_root/audit-licenses"
 
-  local audit_snippet
-  audit_snippet=$( awk '
-    /^```bash$/ { capture=1; buf=""; next }
-    /^```$/ && capture { if (buf ~ /audit\.sh/) { print buf; capture=0; exit } capture=0; next }
-    capture { buf = buf $0 "\n" }
-  ' "$skill_md" )
-  assert_true "fresh-shell snippet for /audit runs (SKILL_DIR survives without prior export)" \
-    env -i HOME="$HOME" PATH="$PATH" \
-    bash -c "cd '$proj' && SKILL_DIR='$skills_root/audit-licenses' && $audit_snippet >/dev/null 2>&1"
+  local skill_md="$fresh/.nanostack/skills/audit-licenses/SKILL.md" snippet token
+  for token in custom_phases resolve.sh audit.sh; do
+    snippet=$(awk -v token="$token" '
+      /^```bash$/ { capture=1; buf=""; next }
+      /^```$/ && capture { if (index(buf, token)) { print buf; exit } capture=0; next }
+      capture { buf = buf $0 "\n" }
+    ' "$skill_md")
+    assert_true "fresh-shell snippet for $token runs without inherited paths" \
+      env -i HOME="$home" PATH="$PATH" bash -ec "${snippet:-exit 1}"
+  done
+  found=$(env -i HOME="$home" PATH="$PATH" "$REPO/bin/find-artifact.sh" audit-licenses 30 --require-integrity)
+  assert_true "the installed instructions save the actual audit with integrity" \
+    jq -e '.phase == "audit-licenses" and .summary.status == "WARN" and .summary.counts.unknown == 1' "$found"
+  assert_true "remove the default fallback before testing SKILL_DIR" \
+    mv "$fresh/.nanostack/skills/audit-licenses" "$fresh/installed-copy"
+  assert_true "an explicit skill folder works outside the store" \
+    env -i HOME="$home" PATH="$PATH" SKILL_DIR="$skills_root/audit-licenses" NANOSTACK_ROOT="$REPO" \
+    bash -ec "${snippet:-exit 1}"
 
   cd "$REPO"
-  unset NANOSTACK_STORE
 }
 
 # ─── Run ──────────────────────────────────────────────────────────────

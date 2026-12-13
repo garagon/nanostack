@@ -124,8 +124,8 @@ add_hooks() {
   fi
   local tmp="$SETTINGS.tmp.$$"
   jq \
-    --arg bashcmd "$GUARD_CHECK_DANGEROUS" \
-    --arg writecmd "$GUARD_CHECK_WRITE" \
+    --arg bashcmd "$(printf '%q' "$GUARD_CHECK_DANGEROUS")" \
+    --arg writecmd "$(printf '%q' "$GUARD_CHECK_WRITE")" \
     --argjson need_bash "$need_bash" \
     --argjson need_write "$need_write" '
       .hooks //= {}
@@ -325,11 +325,11 @@ else
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [{"type": "command", "command": "$GUARD_CHECK_DANGEROUS"}]
+        "hooks": [{"type": "command", "command": $(jq -n --arg cmd "$(printf '%q' "$GUARD_CHECK_DANGEROUS")" '$cmd')}]
       },
       {
         "matcher": "Write|Edit|MultiEdit",
-        "hooks": [{"type": "command", "command": "$GUARD_CHECK_WRITE"}]
+        "hooks": [{"type": "command", "command": $(jq -n --arg cmd "$(printf '%q' "$GUARD_CHECK_WRITE")" '$cmd')}]
       }
     ]
   }

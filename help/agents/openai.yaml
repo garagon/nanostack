@@ -1,0 +1,6 @@
+interface:
+  display_name: "nano-help"
+  short_description: "Find the right command for a task"
+  default_prompt: "Use $nano-help to explain which command fits my task."
+policy:
+  allow_implicit_invocation: true

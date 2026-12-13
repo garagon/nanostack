@@ -1,0 +1,57 @@
+---
+name: license-audit
+description: "Check direct dependencies against the example release policy and flag unknown or restricted licenses."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "build"
+  nanostack-estimated-tokens: "200"
+---
+
+# /license-audit: Dependency License Audit
+
+Flag unknown and copyleft licenses in direct dependencies for human review. This is an example policy, not a legal conclusion. This skill runs before `/release-readiness` so the gate has license evidence to compose.
+
+## Process
+
+### 0. Resolve paths (host-agnostic)
+
+Each command may run in a fresh shell. Run commands from the project. Use the trusted checkout named by `NANOSTACK_ROOT` or the user installation saved by setup. Set `NANOSTACK_ROOT` explicitly for a project-only install. Only run helpers from the trusted installed skill; set `SKILL_DIR` if it lives outside the Nanostack store.
+
+### 1. Run the audit and save the result
+
+```bash
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
+SKILL_DIR="${SKILL_DIR:-$NANOSTACK_STORE/skills/license-audit}"
+result=$("$SKILL_DIR/bin/audit.sh") || exit 1
+artifact=$(printf '%s\n' "$result" | jq -ce '
+  select(.stack != "none")
+  | .status = (if .counts.strong_copyleft > 0 then "BLOCKED"
+               elif .counts.unknown > 0 then "WARN" else "OK" end)
+  | .headline = "Dependencies: \(.counts.total). GPL/AGPL: \(.counts.strong_copyleft). Unknown: \(.counts.unknown)."
+  | {phase:"license-audit", summary:., context_checkpoint:{summary:.headline}}
+') || exit 1
+"$NANOSTACK_ROOT/bin/save-artifact.sh" license-audit "$artifact" || exit 1
+printf '%s\n' "$artifact" | jq .summary
+```
+
+The helper detects the project stack (npm, pip, go) from manifest files, classifies each direct dependency's license into a family (permissive, weak copyleft, strong copyleft, unknown), and prints a JSON object with counts and a `flagged` list. If no supported manifest is found, stop without saving a passing result.
+
+Status rules:
+- `OK`: every direct dependency has a known permissive or weak-copyleft license.
+- `WARN`: at least one license is `unknown`. The composer in `/release-readiness` rolls this up.
+- `BLOCKED`: at least one direct dependency is GPL or AGPL.
+
+### 2. Headline
+
+```
+[license-audit] OK: 12 deps scanned, 0 GPL/AGPL flagged.
+```
+
+Use `WARN` or `BLOCKED` instead of `OK` when the status field above is not OK.
+
+## Gotchas
+
+- This skill walks **direct dependencies only**. Transitive dependencies are out of scope; pair with a deep auditor if your compliance bar requires that.
+- "Unknown license" means the manifest declares the package but no license metadata is parseable from the manifest itself. Unknown is treated as `WARN`, not `OK`. The user decides whether to upgrade or replace.
+- This skill never rewrites your code, edits package.json, or runs `npm install`. It is read-only.

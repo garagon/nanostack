@@ -38,7 +38,7 @@ Tech stack appeared before any user pain or demand evidence was offered.
 
 **Observation to write.** Quote the progression, then give the redirect.
 
-> Scope grew from "JSON CLI" to "multi-format validator with web UI" in three turns. Past sprints in this project show scope growth during `/think` correlates with scope drift during `/nano`. Consider picking one format to ship and queuing the others as `/feature` commands.
+> Scope grew from "JSON CLI" to "multi-format validator with web UI" in three turns. Past sprints in this project show scope growth during `/nano-think` correlates with scope drift during `/nano`. Consider picking one format to ship and queuing the others as `/nano-feature` commands.
 
 **False positive.** The user narrowed scope across the session. That is the opposite pattern and is healthy. Do not fire.
 

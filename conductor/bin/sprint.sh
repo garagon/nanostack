@@ -546,49 +546,16 @@ cmd_batch() {
 
   local nanostack_root
   nanostack_root="$(cd "$(dirname "$0")/../.." && pwd)"
-  # Source the registry so get_concurrency can locate custom skills
-  # via nano_phase_skill_path. Unavailable in test sandboxes that
-  # delete bin/lib/; in that case the helper still falls back to
-  # built-in core paths and the safe "write" default.
-  if [ -f "$nanostack_root/bin/lib/phases.sh" ]; then
-    . "$nanostack_root/bin/lib/phases.sh"
-  fi
+  . "$nanostack_root/bin/lib/phases.sh"
 
-  # Get concurrency for a phase from its SKILL.md frontmatter. Order:
-  #   1. Built-in core skill at <nanostack_root>/<phase>/SKILL.md
-  #   2. Custom skill resolved by the registry
-  #   3. Conductor-only stage (build) returns "write"
-  #   4. Unknown phase falls back to "write" with a warning so the
-  #      sprint never schedules a custom phase as parallel-read by
-  #      mistake.
+  # Use the same declaration and custom-phase precedence as both guards.
+  # Undeclared work must not join a parallel group.
   get_concurrency() {
-    local phase="$1"
-    local skill_md=""
-    case "$phase" in
-      build) echo "write"; return ;;
-    esac
-    # Built-in core skill path.
-    if [ -f "$nanostack_root/$phase/SKILL.md" ]; then
-      skill_md="$nanostack_root/$phase/SKILL.md"
-    elif command -v nano_phase_skill_path >/dev/null 2>&1; then
-      # Custom skill: registry walks .nanostack/skills, ~/.claude/skills,
-      # and any configured skill_roots.
-      local custom_dir
-      custom_dir=$(nano_phase_skill_path "$phase" 2>/dev/null) || custom_dir=""
-      if [ -n "$custom_dir" ] && [ -f "$custom_dir/SKILL.md" ]; then
-        skill_md="$custom_dir/SKILL.md"
-      fi
-    fi
-    if [ -n "$skill_md" ] && [ -f "$skill_md" ]; then
-      local conc
-      conc=$(sed -n '/^---$/,/^---$/p' "$skill_md" | grep '^concurrency:' | head -1 | sed 's/^concurrency: *//')
-      echo "${conc:-write}"
-    else
-      # Honest about not finding metadata. Default to "write" so
-      # conductor schedules conservatively (no accidental parallel
-      # write/exclusive overlap) and emit a warning to stderr.
-      echo "conductor: no SKILL.md found for phase '$phase'; defaulting concurrency=write" >&2
-      echo "write"
+    if [ "$1" = build ]; then
+      echo write
+    elif ! nano_phase_concurrency "$1"; then
+      echo "conductor: no SKILL.md found or invalid concurrency for phase '$1'; defaulting concurrency=write" >&2
+      echo write
     fi
   }
 

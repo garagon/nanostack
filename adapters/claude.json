@@ -1,10 +1,10 @@
 {
   "host": "claude",
   "schema_version": "1",
-  "last_verified": "2026-12-13",
+  "last_verified": "2026-12-12",
   "verification": {
     "method": "ci",
-    "evidence": "guard-regression and write-guard-regression exercise both guard scripts on pull requests and pushes. runtime-contracts checks read-only phases. The user-flows phase gate check is opt-in. An isolated Claude installation linked 12 skills, init-project.sh registered Bash and Write/Edit/MultiEdit hooks, and concurrency-parity passed 10/10. These are configuration and script checks, not a model-driven session.",
+    "evidence": "Claude Code 2.1.346 listed all 13 public skills in a clean home, with code-review and nano-review distinct. Plugin validation listed 13 namespaced skills. An isolated init-project.sh registered Bash and Write/Edit/MultiEdit hooks. guard-regression and write-guard-regression test guard scripts on PRs and pushes; runtime-contracts tests read-only phases. The user-flows phase gate test is opt-in. No model-driven sprint was run.",
     "ci_jobs": ["guard-regression", "write-guard-regression"]
   },
   "skill_discovery": "native",

@@ -6,7 +6,7 @@
 # Checks that the spec's PR 6 contract holds for one custom skill:
 #   1. SKILL.md exists with required frontmatter (name, description,
 #      concurrency in {read, write, exclusive}).
-#   2. agents/openai.yaml exists and parses as YAML.
+#   2. agents/openai.yaml has the discovery keys used by Nanostack.
 #   3. bin/*.sh passes bash -n.
 #   4. The skill name matches the directory name and the registry's
 #      phase-name regex.
@@ -61,9 +61,7 @@ if [ ! -f "$SKILL_MD" ]; then
   report FAIL "SKILL.md exists at $SKILL_MD"
 else
   report OK "SKILL.md exists"
-  # Extract frontmatter region (between first two --- markers).
-  fm=$(awk '/^---[[:space:]]*$/{f++; next} f==1' "$SKILL_MD")
-  fm_name=$(echo "$fm" | grep -E '^name:[[:space:]]' | head -1 | sed 's/^name:[[:space:]]*//')
+  fm_name=$(nano_skill_field "$SKILL_MD" name) || fm_name=""
   if [ -n "$fm_name" ]; then
     report OK "frontmatter has 'name:'"
     # The name an agent reads as the slash command must equal the
@@ -78,12 +76,12 @@ else
   else
     report FAIL "frontmatter has 'name:'"
   fi
-  if echo "$fm" | grep -qE '^description:[[:space:]]'; then
+  if desc=$(nano_skill_field "$SKILL_MD" description) && [ -n "$desc" ]; then
     report OK "frontmatter has 'description:'"
   else
     report FAIL "frontmatter has 'description:'"
   fi
-  conc=$(echo "$fm" | grep -E '^concurrency:[[:space:]]' | head -1 | sed 's/^concurrency:[[:space:]]*//')
+  conc=$(nano_skill_field "$SKILL_MD" concurrency) || conc=""
   case "$conc" in
     read|write|exclusive)
       report OK "concurrency is $conc"

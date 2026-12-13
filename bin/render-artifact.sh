@@ -13,7 +13,7 @@
 # PR 1 scope: /plan renderer + manifest + safety locks.
 # PR 2 wires think/review/security/qa/ship.
 # PR 3 wires journal/stack aggregate views.
-# PR 4 adds --interactive for copy-only buttons on /plan and /review
+# PR 4 adds --interactive for copy-only buttons on plan and review
 # (copy as prompt / Markdown / JSON patch). No filesystem writes,
 # no network calls, no form submission.
 
@@ -58,7 +58,7 @@ Supported phases:
 Flags:
   --strict                   require nano_artifact_trust == verified
   --interactive              enable copy-only interactive controls. Supported only
-                             for /plan and /review; rejected with exit 1 elsewhere.
+                             for plan and review; rejected with exit 1 elsewhere.
   --out <path>               write HTML to explicit path under \$NANOSTACK_STORE/visual
   --manifest-only            write manifest only, skip HTML
   --latest                   resolve via find-artifact.sh (default if no path)
@@ -190,7 +190,7 @@ case "$PHASE" in
 esac
 
 # Codex PR 4 pass 1: --interactive is supported only for /plan and
-# /review in v1. Reject elsewhere with exit 1 so the wider CSP
+# /nano-review in v1. Reject elsewhere with exit 1 so the wider CSP
 # (script-src 'unsafe-inline') never applies to phases that emit no
 # copy controls. The architect's spec already scoped interactive UI
 # to those two phases.
@@ -198,7 +198,7 @@ if [ "$INTERACTIVE" = true ]; then
   case "$PHASE" in
     plan|review) ;;
     *)
-      echo "render-artifact: --interactive is supported only for /plan and /review in PR 4" >&2
+      echo "render-artifact: --interactive is supported only for plan and review" >&2
       exit 1
       ;;
   esac

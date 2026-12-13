@@ -1,15 +1,15 @@
 {
   "host": "opencode",
   "schema_version": "1",
-  "last_verified": "2026-12-13",
+  "last_verified": "2026-12-12",
   "verification": {
     "method": "manual",
-    "evidence": "An isolated setup --host opencode linked the checkout under ~/.agents/skills/nanostack. OpenCode 1.19.6 debug skill reported 18 entries there, including the root skill and four examples. No blocking hooks installed or model-driven sprint tested."
+    "evidence": "OpenCode 1.19.6 debug skill listed all 13 Nanostack skills from an isolated installation. No blocking hooks installed or model-driven sprint tested."
   },
   "skill_discovery": "skill_folder",
   "bash_guard": "instructions_only",
   "write_guard": "instructions_only",
   "phase_gate": "instructions_only",
-  "install_target": "~/.agents/skills/nanostack",
+  "install_target": "~/.agents/skills/<name>/",
   "doctor_checks": ["commands"]
 }

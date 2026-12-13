@@ -1,0 +1,60 @@
+---
+name: privacy-check
+description: "Check for personal data collection or telemetry signals and missing privacy notes before a release."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "build"
+  nanostack-estimated-tokens: "220"
+---
+
+# /privacy-check: Release Privacy Hygiene
+
+You scan the release for obvious personal-data collection signals (email/name/phone/address/payment fields, telemetry libraries) and surface whether a privacy note exists when collection is detected. The output feeds `/release-readiness`, which gates `/ship`.
+
+**This is not a legal review.** It does not certify GDPR or CCPA compliance. It is a deterministic release-hygiene check that catches the easy misses: code that collects email but no privacy note in the README, or telemetry without a privacy note.
+
+## Process
+
+### 0. Resolve paths (host-agnostic)
+
+Each command may run in a fresh shell. Run commands from the project. Use the trusted checkout named by `NANOSTACK_ROOT` or the user installation saved by setup. Set `NANOSTACK_ROOT` explicitly for a project-only install. Only run helpers from the trusted installed skill; set `SKILL_DIR` if it lives outside the Nanostack store.
+
+### 1. Run the check and save the result
+
+```bash
+NANOSTACK_ROOT="${NANOSTACK_ROOT:-$(jq -er '.source | strings | select(startswith("/"))' "$HOME/.nanostack/setup.json")}" || exit 1
+. "$NANOSTACK_ROOT/bin/lib/store-path.sh" || exit 1
+SKILL_DIR="${SKILL_DIR:-$NANOSTACK_STORE/skills/privacy-check}"
+result=$("$SKILL_DIR/bin/check.sh") || exit 1
+artifact=$(printf '%s\n' "$result" | jq -ce '
+  .status = (if (.missing | length) > 0 then "WARN" else "OK" end)
+  | .headline = "Collection signals: \(.signals | length). Missing notes: \(.missing | length)."
+  | {phase:"privacy-check", summary:., context_checkpoint:{summary:.headline}}
+') || exit 1
+"$NANOSTACK_ROOT/bin/save-artifact.sh" privacy-check "$artifact" || exit 1
+printf '%s\n' "$artifact" | jq .summary
+```
+
+The helper scans the project's source for:
+- Personal-data fields: `email`, `name`, `phone`, `address`, `payment`, `token`, `api_key`, file uploads.
+- Telemetry libraries: `analytics`, `tracking`, `telemetry`, `segment`, `posthog`, `ga`, `mixpanel`, `sentry`.
+- A privacy note: `PRIVACY.md`, a "Privacy" or "Data" section in `README.md`, or `TELEMETRY.md` for telemetry-only cases.
+- Env templates: `.env.example`, `.env.sample`, `.env.template` (allowed by guard) for keys that hint at collection.
+
+The helper **does not read** `.env`, `.env.local`, `.env.production`, or any credential JSON. Guard enforcement depends on the client.
+
+Status rules:
+- `OK`: no collection signals detected, or signals are documented in a privacy note.
+- `WARN`: collection signals detected but no privacy note found.
+
+### 2. Headline
+
+```
+[privacy-check] WARN: email collection detected, no privacy note.
+```
+
+## Gotchas
+
+- This skill does not interpret intent. A test fixture that mentions `email` will be flagged the same way real code does. The user decides whether the signal is real.
+- "Privacy note" is a structural check, not a quality check. The skill confirms a note exists; it does not validate the note's content. That's a human review.
+- The helper never edits files, never writes to the network, never opens `.env` or credential files. Read-only by design.

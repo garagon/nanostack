@@ -724,7 +724,7 @@ for ph in think plan; do
 done
 msg=$("$NEXT_STEP" --json 2>/dev/null | jq -r '.user_message')
 assert_eq "professional after plan = review wording" \
-  "Run /review to check scope, structure, and edge cases." \
+  "Run /nano-review to check scope, structure, and edge cases." \
   "$msg"
 
 # Explicit build tracking is the coordinator's boundary between writers and readers.
@@ -746,7 +746,7 @@ echo "[12] specialist instructions preserve coordinator ownership"
 assert_eq "plan returns rather than building" "1" \
   "$(grep -cF 'Do not build or invoke downstream specialists.' "$REPO/plan/SKILL.md")"
 assert_eq "think hands off through feature" "1" \
-  "$(grep -cF 'then invoke `/feature` without waiting' "$REPO/think/SKILL.md")"
+  "$(grep -cF 'then invoke `/nano-feature` without waiting' "$REPO/think/SKILL.md")"
 assert_eq "QA cannot commit repairs" "1" \
   "$(grep -cF 'Do not edit product files or commit fixes during QA.' "$REPO/qa/SKILL.md")"
 for skill in review security qa; do

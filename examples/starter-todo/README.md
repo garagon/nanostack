@@ -46,19 +46,19 @@ Pick the prompt that matches what you want to learn. Each fits in one sprint of 
 **Easiest. Save tasks across reloads.**
 
 ```
-/think Quiero que esta app me ayude a no perder tareas cuando cierro el navegador. Buscá la versión más chica y segura para probarlo.
+/nano-think Quiero que esta app me ayude a no perder tareas cuando cierro el navegador. Buscá la versión más chica y segura para probarlo.
 ```
 
 **Medium. Delete a task.**
 
 ```
-/think I can mark tasks done but I cannot remove them. Add a way to delete a task. Keep it simple, do not break anything else.
+/nano-think I can mark tasks done but I cannot remove them. Add a way to delete a task. Keep it simple, do not break anything else.
 ```
 
 **Higher pushback. Filter by status.**
 
 ```
-/think Show me a way to see only tasks that are not done yet. If you think filters are too much, push back.
+/nano-think Show me a way to see only tasks that are not done yet. If you think filters are too much, push back.
 ```
 
 The third prompt is a good test of whether the agent challenges your framing or just does what you said.
@@ -67,10 +67,10 @@ The third prompt is a good test of whether the agent challenges your framing or 
 
 In about five to fifteen minutes you should see the agent:
 
-1. `/think` ask you about the why and the smallest version that delivers value.
+1. `/nano-think` ask you about the why and the smallest version that delivers value.
 2. `/nano` write a short plan that names every file it will touch.
 3. Build the change.
-4. `/review` give you a short summary with nits the agent already fixed.
+4. `/nano-review` give you a short summary with nits the agent already fixed.
 5. `/security` rate the change. With no backend you should see grade A.
 6. `/qa` open the page and confirm the new behavior actually works.
 7. `/ship` close the sprint. Since this is a sandbox, you can also stop here.
@@ -83,7 +83,7 @@ You succeeded if all of these are true after the sprint:
 
 - The feature you asked for works when you open `index.html`.
 - The agent named every file it modified before changing it.
-- You see a one-line summary at the end of `/review`, `/security`, and `/qa`.
+- You see a one-line summary at the end of `/nano-review`, `/security`, and `/qa`.
 - Nothing outside `examples/starter-todo/` was touched.
 - You can describe what just happened to someone else without reading internal docs.
 
@@ -91,9 +91,9 @@ If any of these is false, the example or the install needs attention. Run `/nano
 
 ## What this teaches
 
-- How `/think` reframes a vague request into the smallest version that works (often localStorage, not a backend).
+- How `/nano-think` reframes a vague request into the smallest version that works (often localStorage, not a backend).
 - How `/nano` produces a plan with explicit out-of-scope items so you know what was decided NOT to change.
-- How `/review` catches edge cases like the empty-list case the user did not mention.
+- How `/nano-review` catches edge cases like the empty-list case the user did not mention.
 - How `/qa` opens the result and verifies behavior, not just code shape.
 - How nanostack stays scoped to one directory and never silently edits the rest of your machine.
 

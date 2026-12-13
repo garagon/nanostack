@@ -227,7 +227,7 @@ if [ -f "$_tel_lib" ]; then
       if [ -f "$NANO_HOME/.telemetry-prompted" ]; then
         add_check pass detection pre_v5 "already prompted; skip=1 on next run"
       else
-        add_check pass detection pre_v5 "fresh install; prompt will fire on next /think"
+        add_check pass detection pre_v5 "fresh install; prompt will fire on next /nano-think"
       fi ;;
     *)
       add_check warn detection pre_v5 "could not source telemetry.sh for probe" ;;
@@ -382,7 +382,9 @@ else
   _detected_hosts=""
   command -v claude   >/dev/null 2>&1 && _detected_hosts="$_detected_hosts claude"
   command -v codex    >/dev/null 2>&1 && _detected_hosts="$_detected_hosts codex"
-  command -v cursor   >/dev/null 2>&1 && _detected_hosts="$_detected_hosts cursor"
+  if command -v cursor >/dev/null 2>&1 || command -v cursor-agent >/dev/null 2>&1; then
+    _detected_hosts="$_detected_hosts cursor"
+  fi
   command -v opencode >/dev/null 2>&1 && _detected_hosts="$_detected_hosts opencode"
   command -v gemini   >/dev/null 2>&1 && _detected_hosts="$_detected_hosts gemini"
   _detected_hosts=$(echo "$_detected_hosts" | sed 's/^[[:space:]]*//')
@@ -493,8 +495,8 @@ if $FIX_MODE && command -v jq >/dev/null 2>&1; then
     if [ "$_need_bash" -eq 1 ] || [ "$_need_write" -eq 1 ]; then
       _backup="$_local_settings.$(date +%Y%m%d-%H%M%S).bak"
       if cp "$_local_settings" "$_backup" 2>/dev/null; then
-        _bashcmd="$HOME/.claude/skills/nanostack/guard/bin/check-dangerous.sh"
-        _writecmd="$HOME/.claude/skills/nanostack/guard/bin/check-write.sh"
+        _bashcmd=$(printf '%q' "$NANO_SKILL_DIR/guard/bin/check-dangerous.sh")
+        _writecmd=$(printf '%q' "$NANO_SKILL_DIR/guard/bin/check-write.sh")
         _tmp="$_local_settings.tmp.$$"
         if jq \
             --arg bashcmd "$_bashcmd" \

@@ -60,36 +60,36 @@ Pick one of the three feature prompts below.
 
 ## Prompt to try
 
-Each fits one sprint of about 10 to 15 minutes. Use `/feature` for autopilot or `/think` if you want the agent to challenge scope first.
+Each fits one sprint of about 10 to 15 minutes. Use `/nano-feature` for autopilot or `/nano-think` if you want the agent to challenge scope first.
 
 **Easiest. Add a `/version` endpoint.**
 
 ```
-/feature Add a GET /version endpoint that returns {"version":"0.1.0","name":"api-healthcheck"} as JSON. Source the version from a constant near the top of server.js for now. Wrong methods should still return 405.
+/nano-feature Add a GET /version endpoint that returns {"version":"0.1.0","name":"api-healthcheck"} as JSON. Source the version from a constant near the top of server.js for now. Wrong methods should still return 405.
 ```
 
 **Medium. Add a request log.**
 
 ```
-/feature Log every request to stdout as one line per request: ISO timestamp, method, path, status, duration in milliseconds. Format is up to you, but it must be single-line and grep-friendly. Do not write to disk or add a dependency.
+/nano-feature Log every request to stdout as one line per request: ISO timestamp, method, path, status, duration in milliseconds. Format is up to you, but it must be single-line and grep-friendly. Do not write to disk or add a dependency.
 ```
 
 **Higher pushback. Separate readiness from liveness.**
 
 ```
-/think I want a /readyz endpoint that returns 503 until the server has been up for some time, and 200 after. The point is to model a slow-starting service. Push back on what "some time" should be (env var? hardcoded? based on a real signal?). Find the smallest version that does not lie to a real load balancer.
+/nano-think I want a /readyz endpoint that returns 503 until the server has been up for some time, and 200 after. The point is to model a slow-starting service. Push back on what "some time" should be (env var? hardcoded? based on a real signal?). Find the smallest version that does not lie to a real load balancer.
 ```
 
-The third one is interesting: there is no obvious correct answer, and a naive "wait 5 seconds" will draw a real critique from `/think`.
+The third one is interesting: there is no obvious correct answer, and a naive "wait 5 seconds" will draw a real critique from `/nano-think`.
 
 ## Expected Nanostack flow
 
 In about 10 to 15 minutes you should see:
 
-1. `/think` (or `/feature`'s implicit think) names the smallest version. For the request-log feature it should ask whether structured (JSON) or plain text is required, and what happens for bodies that are too large to log.
+1. `/nano-think` (or `/nano-feature`'s implicit think) names the smallest version. For the request-log feature it should ask whether structured (JSON) or plain text is required, and what happens for bodies that are too large to log.
 2. `/nano` writes a plan that lists every file it will touch. For all three feature ideas this should be exactly one file (`server.js`).
 3. The agent edits `server.js`. No new files, no `package.json` (this example is intentionally dependency-free).
-4. `/review` reports on the diff. Look for a one-line summary plus auto-fixes (formatting, missing `Content-Type`, status-code consistency).
+4. `/nano-review` reports on the diff. Look for a one-line summary plus auto-fixes (formatting, missing `Content-Type`, status-code consistency).
 5. `/security` rates the change. With no auth surface and no user input parsing it should land near A. The request-log feature is the one most likely to draw a finding (be careful what you log: do not log full request bodies or auth headers).
 6. `/qa` actually starts the server, hits the new endpoint with `curl`, and confirms the new behavior works AND the existing `/health` and 404/405 paths still pass.
 7. `/ship` closes the sprint.
@@ -113,9 +113,9 @@ If any of these is false, the example or the install needs attention. Run `/nano
 
 ## What this teaches
 
-- How `/think` reframes a vague API ask ("add a version endpoint") into questions about source of truth (env var, hardcoded, package.json).
+- How `/nano-think` reframes a vague API ask ("add a version endpoint") into questions about source of truth (env var, hardcoded, package.json).
 - How `/nano` constrains scope to one file and refuses to silently introduce a build step or a dependency.
-- How `/review` catches API-specific edge cases: missing `Content-Type`, status-code consistency, behavior when the body is empty, behavior under wrong methods.
+- How `/nano-review` catches API-specific edge cases: missing `Content-Type`, status-code consistency, behavior when the body is empty, behavior under wrong methods.
 - How `/security` treats request logging as a real risk surface (logs can leak headers, tokens, full URLs) and asks what gets redacted.
 - How `/qa` exercises an HTTP server with real `curl` calls and verifies behavior, not just code shape.
 - How nanostack stays inside this directory and never silently rewrites your shell config, your `~/.npmrc`, or any sibling project.

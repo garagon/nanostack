@@ -20,7 +20,7 @@ More stacks land here as they prove out the framework. The first one (`complianc
   stack.json     # manifest with kind: "custom_stack_example"
   skills/
     <skill-1>/
-      SKILL.md
+      SKILL.md.in  # installed as SKILL.md by create-skill.sh
       agents/openai.yaml
       bin/<work>.sh
       bin/smoke.sh

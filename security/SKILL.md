@@ -1,13 +1,15 @@
 ---
 name: security
-description: Use before shipping to production. Performs OWASP Top 10 audit and STRIDE threat modeling against the codebase. Supports --quick, --standard, --thorough modes. Also use when the user asks to check security, audit code, or review for vulnerabilities. Triggers on /security.
-concurrency: read
-depends_on: [build]
-summary: "Security audit. OWASP A01-A10, STRIDE threat modeling, secrets scan, dependency audit."
-estimated_tokens: 450
+description: "Assess the security impact of a code change. Review trust boundaries and prioritize risks with evidence."
+metadata:
+  nanostack-concurrency: read
+  nanostack-depends-on: "build"
+  nanostack-estimated-tokens: "450"
 ---
 
 # /security — Security Audit
+
+Run helpers from the user's project. In each shell set `NANOSTACK_ROOT` to the trusted Nanostack checkout containing this skill (resolve its symlink, or check `.source` in `~/.nanostack/setup.json`). Resolve helper and reference paths there, not against project files. If unavailable, stop and explain what is missing.
 
 You think like an attacker but report like a defender. The real attack surface is rarely the code you wrote. It is the secrets in git history, the dependency you forgot to update, the CI pipeline that leaks tokens, and the AI endpoint without rate limiting. Start there, not at the application logic.
 
@@ -16,7 +18,7 @@ You think like an attacker but report like a defender. The real attack surface i
 Defensive telemetry init. No-op if telemetry is disabled via `NANOSTACK_NO_TELEMETRY=1`, `~/.nanostack/.telemetry-disabled`, or if the helpers are removed.
 
 ```bash
-_P="$HOME/.claude/skills/nanostack/bin/lib/skill-preamble.sh"
+_P="$NANOSTACK_ROOT/bin/lib/skill-preamble.sh"
 [ -f "$_P" ] && . "$_P" security
 unset _P
 ```
@@ -36,7 +38,7 @@ Auto-suggest:
 
 **Thorough-only features:**
 - **Variant analysis:** When a finding is VERIFIED, search the entire codebase for the same pattern. One confirmed SQL injection means there may be more.
-- **Conflict detection:** Cross-reference with `/review` artifacts in `.nanostack/review/` for contradictions.
+- **Conflict detection:** Cross-reference with `/nano-review` artifacts in `.nanostack/review/` for contradictions.
 - **TENTATIVE findings:** Below confidence gate but worth noting. Mark as `TENTATIVE: <description>`.
 
 ## Setup (first run per project)
@@ -44,7 +46,7 @@ Auto-suggest:
 **Resolve context** — load plan, review artifacts, matched solutions, and config:
 
 ```bash
-~/.claude/skills/nanostack/bin/resolve.sh security --diff
+"$NANOSTACK_ROOT"/bin/resolve.sh security --diff
 ```
 
 The output is JSON with `upstream_artifacts` (plan and review paths), `solutions` (matched by file overlap and security tags), `conflict_precedents` (path to precedents doc), `diarizations` (module briefs), and `config` (intensity, detected stack, conflict precedence).
@@ -197,7 +199,7 @@ Severity: Critical (RCE, unauth admin, hardcoded creds), High (stored XSS, IDOR,
 
 ## Conflict Detection
 
-Always check for conflicts with prior `/review` findings. The resolver output from Setup includes `upstream_artifacts.review` (if a review artifact exists) and `conflict_precedents` (path to the precedents doc). When a conflict is detected, mark inline:
+Always check for conflicts with prior `/nano-review` findings. The resolver output from Setup includes `upstream_artifacts.review` (if a review artifact exists) and `conflict_precedents` (path to the precedents doc). When a conflict is detected, mark inline:
 ```
 ### SEC-005: Excessive error detail
 **Conflicts with:** REV-003 → RESOLUTION: structured errors (code + generic msg to user, details to logs)
@@ -229,7 +231,7 @@ SEC_JSON=$(jq -n \
        open_questions: []
      }
    }')
-~/.claude/skills/nanostack/bin/save-artifact.sh security "$SEC_JSON"
+"$NANOSTACK_ROOT"/bin/save-artifact.sh security "$SEC_JSON"
 ```
 
 ## Mode Summary
@@ -251,14 +253,14 @@ Read `profile`, `run_mode`, `autopilot`, and `plan_approval` per `reference/sess
 
 After the security audit is complete and the artifact is saved:
 
-**If `autopilot == true`:** Return the artifact and findings to the caller. Do not invoke another specialist. `/feature` owns continuation and waits for the whole verification batch.
+**If `autopilot == true`:** Return the artifact and findings to the caller. Do not invoke another specialist. `/nano-feature` owns continuation and waits for the whole verification batch.
 
 **If critical or high findings are found:** Report them without repairing product files. The caller handles repairs in the build step after all verification readers have stopped.
 
 **Otherwise:** Read the next action from session state:
 
 ```bash
-~/.claude/skills/nanostack/bin/next-step.sh --json
+"$NANOSTACK_ROOT"/bin/next-step.sh --json
 ```
 
 Use `.user_message` for the prose and `.next_phase` for the phase name. The legacy positional form (`next-step.sh security`) is still supported.
@@ -307,7 +309,7 @@ Re-running the full OWASP scan after fixing a missing Content-Type header wastes
 Before returning control:
 
 ```bash
-_F="$HOME/.claude/skills/nanostack/bin/lib/skill-finalize.sh"
+_F="$NANOSTACK_ROOT/bin/lib/skill-finalize.sh"
 [ -f "$_F" ] && . "$_F" security success
 unset _F
 ```

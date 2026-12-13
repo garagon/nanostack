@@ -21,7 +21,7 @@ body:
     attributes:
       label: Skill
       description: Which skill is affected?
-      placeholder: "/review"
+      placeholder: "/nano-review"
     validations:
       required: true
 
@@ -39,7 +39,7 @@ body:
       label: Steps to Reproduce
       description: How can we reproduce the issue?
       placeholder: |
-        1. Run /review on a project with...
+        1. Run /nano-review on a project with...
         2. The agent does...
         3. Expected vs actual...
     validations:

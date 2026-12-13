@@ -139,5 +139,5 @@ Reads sprint artifacts, identifies solved problems, creates solution documents.
 ### /nano (reads solutions)
 Before planning, searches solutions for past knowledge related to the technologies and files in scope.
 
-### /review (reads solutions)
+### /nano-review (reads solutions)
 Before reviewing, searches solutions related to the files changed. Checks if current code follows known resolutions.
