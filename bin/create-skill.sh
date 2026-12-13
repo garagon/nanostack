@@ -87,8 +87,18 @@ if [ ! -d "$TEMPLATE" ]; then
   echo "ERROR: template directory '$TEMPLATE' does not exist" >&2
   exit 2
 fi
-if [ ! -f "$TEMPLATE/SKILL.md" ] && [ ! -f "$TEMPLATE/SKILL.md.in" ]; then
+declaration="$TEMPLATE/SKILL.md"
+[ -f "$declaration" ] || declaration="$TEMPLATE/SKILL.md.in"
+if [ ! -f "$declaration" ]; then
   echo "ERROR: template '$TEMPLATE' has no SKILL.md or SKILL.md.in" >&2
+  exit 2
+fi
+
+# A template can live in a directory with a different name. Use its
+# declared identifier for both the skill name and the picker prompt.
+TEMPLATE_NAME=$(nano_skill_field "$declaration" name) || TEMPLATE_NAME=""
+if ! [[ "$TEMPLATE_NAME" =~ $NANO_PHASE_NAME_RE ]]; then
+  echo "ERROR: template '$TEMPLATE' needs a valid skill name" >&2
   exit 2
 fi
 
@@ -113,7 +123,6 @@ fi
 # source name appears as a literal token. The template is curated to
 # only use the name in safe locations (frontmatter `name:`, code
 # fences, /commands), so a global replacement is safe.
-TEMPLATE_NAME=$(basename "$TEMPLATE")
 if [ "$TEMPLATE_NAME" != "$NAME" ]; then
   for f in "$DEST/SKILL.md" "$DEST/agents/openai.yaml" "$DEST/README.md"; do
     [ -f "$f" ] || continue

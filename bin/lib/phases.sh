@@ -487,7 +487,7 @@ nano_skill_field() {
       value=value " " $0
       next
     }
-    $0 ~ ("^" key ":") || (meta && $0 ~ ("^[ ]+" portable ":")) {
+    $0 ~ ("^" key ":") || (meta && key != "name" && key != "description" && $0 ~ ("^[ ]+" portable ":")) {
       sub(/^[^:]+:[[:space:]]*/, "")
       value=$0
       block=(key == "depends_on" && value == "")

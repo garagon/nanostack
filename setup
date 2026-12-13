@@ -90,7 +90,13 @@ validate_renames() {
 }
 
 # ─── Parse flags ──────────────────────────────────────────────
-HOST="claude"
+# The previous upgrade script calls ./setup with no host after pulling.
+# Reuse only this checkout's saved choices, never infer Claude on upgrade.
+HOST=claude
+if [ "$#" -eq 0 ] && [ -f "$HOME/.nanostack/setup.json" ] &&
+    jq -e --arg src "$SOURCE_DIR" '.source == $src' "$HOME/.nanostack/setup.json" >/dev/null; then
+  HOST=configured
+fi
 LOCAL_INSTALL=0
 RENAMES=""
 VERBOSE=0
@@ -108,7 +114,7 @@ while [ $# -gt 0 ]; do
 Usage: ./setup [OPTIONS]
 
 Options:
-  --host <agent>    Target: claude (default), codex, cursor, opencode, gemini, auto
+  --host <agent>    Target: claude (first install), codex, cursor, opencode, gemini, auto
   --host configured Refresh the last saved global installation without redetecting clients
   --local           Install to .claude/skills/ in current working directory
   --rename <map>    Rename skills to avoid collisions (comma-separated old=new pairs)
@@ -121,6 +127,9 @@ Install methods:
   # Global (recommended)
   git clone https://github.com/garagon/nanostack.git ~/.claude/skills/nanostack
   cd ~/.claude/skills/nanostack && ./setup
+
+  # Repeat an installation with the saved clients
+  ./setup
 
   # Per-repo
   ./setup --local

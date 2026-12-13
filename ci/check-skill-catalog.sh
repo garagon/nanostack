@@ -83,7 +83,9 @@ for host in codex cursor gemini opencode; do
     export HOME="$NH_TMP/$host"
     ./setup --host "$host" >/dev/null
     ./setup --host configured >/dev/null
+    ./setup >/dev/null
     check_links "$HOME/.agents/skills"
+    jq -e --arg host "$host" '.agents == [$host]' "$HOME/.nanostack/setup.json" >/dev/null
     [ ! -e "$HOME/.claude" ]
   )
   nh_pass "$host: install and refresh the same catalog without Claude settings"
@@ -131,4 +133,8 @@ nh_assert_jq_file "explicit host wins" "$session" '.host == "gemini" and .capabi
 sample=.nanostack/skills/sample-check/SKILL.md
 nh_assert_eq "scaffold mode" write "$(nano_skill_field "$sample" concurrency)"
 nh_assert_eq "scaffold dependencies" "review qa" "$(nano_skill_field "$sample" depends_on)"
+cp -R "$ROOT/examples/custom-skill-template/audit-licenses" "$NH_TMP/My Template"
+"$ROOT/bin/create-skill.sh" renamed-check --from "$NH_TMP/My Template" --no-register >/dev/null
+nh_assert_eq "use declared template name" renamed-check "$(nano_skill_field .nanostack/skills/renamed-check/SKILL.md name)"
+nh_assert_file_contains "renamed template prompt" .nanostack/skills/renamed-check/agents/openai.yaml '$renamed-check '
 nh_summary
