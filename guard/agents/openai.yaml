@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-guard"
+  display_name: "guard"
   short_description: "Explain a blocked action or configure guard rules"
   default_prompt: "Use $guard to explain which protections are active here."
 policy:

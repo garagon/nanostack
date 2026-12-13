@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-ship"
+  display_name: "ship"
   short_description: "Check release readiness and prepare a pull request"
   default_prompt: "Use $ship to check readiness and show me a draft before publishing."
 policy:

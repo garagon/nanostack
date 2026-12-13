@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-nano-review"
+  display_name: "nano-review"
   short_description: "Review a diff for bugs and regressions"
   default_prompt: "Use $nano-review to review the current diff and report actionable findings."
 policy:

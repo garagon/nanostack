@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-conductor"
+  display_name: "conductor"
   short_description: "Coordinate work across sessions"
   default_prompt: "Use $conductor to show what work is ready to claim."
 policy:

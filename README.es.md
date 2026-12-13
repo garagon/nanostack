@@ -56,7 +56,7 @@ Inspirado en [gstack](https://github.com/garrytan/gstack) de [Garry Tan](https:/
 npx create-nanostack
 ```
 
-Si tu versión del CLI solo muestra la ayuda, instalá desde Git:
+Confirmá la instalación en la terminal. Sin una terminal interactiva, el CLI muestra la ayuda. Si tu versión solo muestra la ayuda, instalá desde Git:
 
 ```bash
 git clone https://github.com/garagon/nanostack.git
@@ -70,7 +70,7 @@ Después corré `/nano-run` en tu agente para configurar el proyecto a través d
 
 ### Activación según el agente
 
-Los ejemplos usan la sintaxis de Claude Code. En los demás clientes buscá el mismo nombre en el selector de skills. Un plugin puede sumar un prefijo como `nanostack:nano-think`.
+Los ejemplos usan la sintaxis de Claude Code. En los demás clientes buscá el mismo nombre en el selector de skills. En Codex o al instalar como plugin, el nombre puede aparecer con un prefijo: `nanostack:nano-think`.
 
 | Agente | Acción |
 |--------|--------|

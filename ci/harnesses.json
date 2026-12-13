@@ -18,7 +18,7 @@
         "jq",
         "git"
       ],
-      "expected_checks": 30,
+      "expected_checks": 31,
       "timeout_minutes": 2,
       "workflow": ".github/workflows/lint.yml",
       "job": "skill-frontmatter"

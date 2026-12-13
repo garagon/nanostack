@@ -35,11 +35,12 @@ body:
     attributes:
       label: Area
       options:
-        - /think
+        - /nano-think
+        - /nano-feature
         - /nano (planning)
         - /nano-review
-        - /qa
         - /security
+        - /qa
         - /ship
         - /guard
         - /conductor

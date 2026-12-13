@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-nano-think"
+  display_name: "nano-think"
   short_description: "Turn a rough idea into a focused brief"
   default_prompt: "Use $nano-think to help me clarify this idea before planning."
 policy:

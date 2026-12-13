@@ -48,7 +48,7 @@ Verified adapters: **Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI
 npx create-nanostack
 ```
 
-If you see help, [install from Git](#install-from-git). Then run `/nano-run` in your agent to configure the project. See [requirements](#requirements) and [installation options](#install).
+Confirm the install in your terminal. If your CLI only shows help, [install from Git](#install-from-git). Then run `/nano-run` in your agent to configure the project. See [requirements](#requirements) and [installation options](#install).
 
 Use `/nano-think` to narrow an idea, `/nano` for a plan, `/nano-feature <goal>` to implement and verify a change, or `/nano-review` to review a diff. Automatic plan approval does not authorize publishing.
 
@@ -462,9 +462,9 @@ This gap is the single biggest known caveat in the framework. The roadmap is to 
 npx create-nanostack
 ```
 
-If your CLI shows help instead of starting setup, use the [Git instructions](#install-from-git) below. Verified adapters today: Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI.
+The CLI asks before installing. Without an interactive terminal it shows help. For older CLI versions, use the [Git instructions](#install-from-git). Verified adapters today: Claude Code, Cursor, OpenAI Codex, OpenCode, and Gemini CLI.
 
-The examples use Claude Code's slash syntax. In Codex, select a skill from the picker. In other clients, ask for it by name or use the client's skill menu. Plugins may add a namespace such as `nanostack:nano-think`.
+The examples use Claude Code's slash syntax. In Codex, look for `nano-think` in the skill picker. Codex and plugin installations may show `nanostack:nano-think`. In other clients, ask for the same name or use the skill menu.
 
 ### Install from Git
 

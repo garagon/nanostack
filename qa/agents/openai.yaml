@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-qa"
+  display_name: "qa"
   short_description: "Reproduce a bug or verify changed behavior"
   default_prompt: "Use $qa to verify this change and report what you tested."
 policy:

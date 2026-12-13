@@ -43,6 +43,7 @@ files.each do |file|
   end
   config = YAML.safe_load(File.read("#{dir}/agents/openai.yaml"))
   ui = config.fetch("interface")
+  check(ui.fetch("display_name") == name, "#{file}: picker must show the public name") if file.start_with?("skills/")
   check(!ui.fetch("display_name").empty? && ui.fetch("short_description").size.between?(25,64) &&
         ui.fetch("default_prompt").include?("$#{name} "), "#{file}: invalid picker metadata")
   check(config.dig("policy", "allow_implicit_invocation") == false, "ship must be explicit") if name == "ship"
@@ -92,6 +93,7 @@ nh_assert_false "no duplicate legacy Codex link" test -L "$HOME/.codex/skills/na
 ./setup --rename 'review=team-review' >/dev/null
 ./setup >/dev/null
 nh_assert_file_contains "alias declaration" "$claude/team-review/SKILL.md" 'name: team-review'
+nh_assert_file_contains "alias label" "$claude/team-review/agents/openai.yaml" 'display_name: "team-review"'
 nh_assert_file_contains "alias prompt" "$claude/team-review/agents/openai.yaml" 'Use $team-review '
 ./setup --rename reset >/dev/null
 nh_assert_false "reset removes only owned alias" test -L "$claude/team-review"

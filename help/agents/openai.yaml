@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-nano-help"
+  display_name: "nano-help"
   short_description: "Find the right command for a task"
   default_prompt: "Use $nano-help to explain which command fits my task."
 policy:

@@ -1,5 +1,5 @@
 interface:
-  display_name: "nanostack-compound"
+  display_name: "compound"
   short_description: "Record a solution for future changes"
   default_prompt: "Use $compound to record the lesson from this fix."
 policy:

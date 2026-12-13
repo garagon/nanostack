@@ -233,7 +233,7 @@ install_alias() {
   sed "2s|^name: .*|name: $alias|" "$src/SKILL.md" > "$tmp"
   mv "$tmp" "$out/SKILL.md"
   tmp=$(mktemp "$out/agents/.prompt.XXXXXXXX")
-  sed -e "s|nanostack-$name\"|nanostack-$alias\"|" \
+  sed -e "s|display_name: \"$name\"|display_name: \"$alias\"|" \
       -e "s|Use \$$name to |Use \$$alias to |" \
       "$src/agents/openai.yaml" > "$tmp"
   mv "$tmp" "$out/agents/openai.yaml"
