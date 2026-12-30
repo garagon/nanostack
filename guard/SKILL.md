@@ -106,7 +106,7 @@ When the user says `/unfreeze` or `/guard unfreeze`:
 
 `guard/bin/check-dangerous.sh` runs every Bash call through a layered check pipeline. The order is deliberate: block rules run first so commands whose binary is on the allowlist (`cat`, `find`, `head`, `tail`) still get matched against known-bad patterns (e.g. `cat .env`, `find . -delete`).
 
-**Block rules** (run first, no exceptions). Matched against the full command string. The current rule counts are loaded from `guard/rules.json`; this doc does not hand-maintain them.
+**Block rules** run first against the full command string. A recommended alternative such as `git clean -fdn` is distinct from the action it previews. Other rules and session restrictions still apply: `git branch -d topic` is a write even when the branch is merged. The current rule counts are loaded from `guard/rules.json`; this doc does not hand-maintain them.
 
 **Allowlist.** Commands like `git status`, `ls`, `jq` short-circuit when no block rule matched.
 

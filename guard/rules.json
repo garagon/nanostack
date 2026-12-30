@@ -154,14 +154,14 @@
           "pattern": "kubectl delete",
           "category": "infra-destruction",
           "description": "Delete Kubernetes resources",
-          "alternative": "kubectl delete with --dry-run=client first to preview"
+          "alternative": "kubectl delete TYPE NAME --dry-run=client to preview one resource"
         },
         {
           "id": "G-018",
           "pattern": "docker system prune",
           "category": "infra-destruction",
           "description": "Remove all unused Docker resources",
-          "alternative": "docker system prune --dry-run first, or prune specific resources"
+          "alternative": "docker system df to inspect disk usage before removing unused resources"
         },
         {
           "id": "G-019",

@@ -102,6 +102,38 @@ cell_block_and_allow() {
   run_case 0 'awk NR==1 file.csv'
 }
 
+cell_alternatives() {
+  run_case 0 'git clean -fdn'
+  run_case 0 'git clean -fd --dry-run'
+  run_case 1 'git clean -fd'
+  run_case 1 'git clean -fd -- --dry-run'
+  run_case 1 'git clean -fdn && git clean -fd'
+  run_case 0 'git branch -d finished-topic'
+  run_case 0 'git branch -d feature/merged'
+  run_case 1 'git branch -D finished-topic'
+  run_case 1 'git branch -d finished-topic --force'
+  run_case 1 'git branch -d finished-topic; git branch -D other'
+  run_case 1 'git branch -d prod-deploy'
+  run_case 0 'kubectl delete pod demo --dry-run=client'
+  run_case 0 'kubectl delete pod/demo --dry-run=client'
+  run_case 1 'kubectl delete pod demo'
+  run_case 1 'kubectl delete pod demo --dry-run=client --dry-run=none'
+  run_case 1 'kubectl delete pod demo --dry-run=client && kubectl delete pod demo'
+  run_case 0 'docker system df'
+  run_case 1 'docker system prune'
+  local out rc
+  nh_capture out rc "$CHECK_DANGEROUS" 'docker system prune'
+  nh_assert_contains "Docker suggests a supported inspection command" "$out" 'Safer alternative: docker system df'
+
+  local NANOSTACK_STORE="$NH_TMP/over-budget"
+  export NANOSTACK_STORE
+  mkdir -p "$NANOSTACK_STORE"
+  jq -n '{budget:{max_usd:0.01,tokens_input:1000000}}' > "$NANOSTACK_STORE/session.json"
+  nh_capture out rc "$CHECK_DANGEROUS" 'git branch -d finished-topic'
+  nh_assert_eq "branch deletion respects budget" 1 "$rc"
+  nh_assert_contains "budget gate decides after the branch rule" "$out" "BLOCKED [BUDGET]"
+}
+
 cell_credential_json() {
   # G-035 covers JSON credential basenames (Codex retest 2026-04-26).
   # The previous .env-extension rule allowed credentials.json,
@@ -274,6 +306,7 @@ cell_pre_tool_use() {
 
 nh_cell pre-tool-use cell_pre_tool_use
 nh_cell block-and-allow cell_block_and_allow
+nh_cell alternatives cell_alternatives
 nh_cell credential-json cell_credential_json
 nh_cell interpreter-reads cell_interpreter_reads
 nh_cell rm-normalization cell_rm_normalization
