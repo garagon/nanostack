@@ -14,3 +14,14 @@ detect_git_mode() {
   fi
   echo "local-git"
 }
+
+# Only match a complete search. Wrappers, substitutions, pager options and
+# chained commands must go through the usual checks.
+nano_is_literal_git_grep() {
+  local path='[[:alnum:]_./][[:alnum:]_./-]*'
+  local flag='(-[Finw]+|--fixed-strings|--line-number|-e|--)'
+  # A quoted argument starting with '-' can still be a Git option.
+  local text='[[:alnum:]_./][[:alnum:]_ ./:-]*'
+  local search="^ *git +(-C +$path +)?grep +($flag +)*('$text'|\"$text\")( +--)?( +$path)* *$"
+  [[ "$1" =~ $search ]]
+}

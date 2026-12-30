@@ -662,7 +662,7 @@
         "jq",
         "git"
       ],
-      "expected_checks": 32,
+      "expected_checks": 42,
       "timeout_minutes": 2,
       "workflow": ".github/workflows/lint.yml",
       "job": "policy-contract"

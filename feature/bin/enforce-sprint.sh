@@ -8,11 +8,13 @@ CMD="${1:-$(cat)}"
 SCRIPT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$SCRIPT_DIR/bin/lib/store-path.sh"
 
-# Only intercept git commit commands
+# Only intercept git commit/add commands, not searches for their spelling.
 case "$CMD" in
   *git\ commit*|*git\ add*) ;;
   *) exit 0 ;;
 esac
+source "$SCRIPT_DIR/bin/lib/git-context.sh"
+nano_is_literal_git_grep "$CMD" && exit 0
 
 PROJECT="$(pwd)"
 MISSING=""
