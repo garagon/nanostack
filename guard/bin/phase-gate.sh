@@ -18,7 +18,7 @@ CMD="${1:-}"
 # while commit/push must be a whole word so `git diff -- commit_helper.py` and
 # `git grep commit` are not mistaken for a commit. Quoted spans are deliberately
 # NOT stripped: a shell-executed commit such as `sh -c 'git commit -m x'` must
-# still be gated. Only a standalone literal git grep search is excluded below.
+# still be gated. Only standalone inspections are excluded below.
 #
 # Backslash-escaped whitespace is a single shell token to git (`git -c
 # user.name=Jane\ Doe commit`), so collapse it first or the option value would
@@ -37,7 +37,7 @@ fi
 GUARD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 NANOSTACK_ROOT="$(cd "$GUARD_DIR/.." && pwd)"
 source "$NANOSTACK_ROOT/bin/lib/git-context.sh"
-nano_is_literal_git_grep "$CMD" && exit 0
+nano_is_literal_inspection "$CMD" && exit 0
 STORE_PATH_SH="$NANOSTACK_ROOT/bin/lib/store-path.sh"
 
 [ -f "$STORE_PATH_SH" ] || exit 0

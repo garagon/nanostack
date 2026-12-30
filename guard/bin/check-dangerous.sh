@@ -92,6 +92,21 @@ CMD_BASE=$(echo "$CMD" | awk '{print $1}' | sed 's|.*/||')
 
 BLOCK_INPUT="$CMD"
 
+# Keep the original command and check file arguments independently of the
+# search text. A quoted pipe in a pattern is not a shell pipeline.
+LITERAL_READ=false
+case "$CMD" in
+  *git*|*grep*|*rg*|*cat*)
+    source "$NANOSTACK_ROOT/bin/lib/git-context.sh"
+    if nano_is_literal_inspection "$CMD"; then
+      LITERAL_READ=true
+      if [ -n "$NANO_INSPECTION_PATHS" ]; then
+        BLOCK_INPUT="$BLOCK_INPUT
+cat $NANO_INSPECTION_PATHS"
+      fi
+    fi ;;
+esac
+
 # Catastrophic recursive rm, independent of flag spelling and operand order.
 # The rm rules (G-001..G-004) are written against the canonical
 # `rm -rf <target>`, but `rm -fr`, `rm -r -f`, `rm --recursive --force`,
@@ -143,6 +158,13 @@ if [ -n "$BLOCK_COMBINED" ] && printf '%s\n' "$BLOCK_INPUT" | grep -qiE -- "$BLO
       DESC=$(echo "$RULE" | jq -r '.description')
       CATEGORY=$(echo "$RULE" | jq -r '.category')
       ALT=$(echo "$RULE" | jq -r '.alternative')
+      # A filename or search term is not a deployment, SQL execution
+      # or socket bind. Keep evaluating other rules, including secrets.
+      case "$LITERAL_READ:$ID" in
+        true:G-014|true:G-020|true:G-021|true:G-034)
+          ((++BLOCK_IDX))
+          continue ;;
+      esac
 
       echo "BLOCKED [$ID] $DESC"
       echo "Category: $CATEGORY"
@@ -344,10 +366,12 @@ if [ -n "${NANOSTACK_STORE:-}" ]; then
       # Block writes during read-only phases
       if [ "$SKILL_CONC" = "read" ]; then
         RO_REASON=""
+        # Preserve the conservative write check for unknown commands, including
+        # wrappers. Recognize only exact additional inspection forms.
         case "$CMD" in
+          'terraform version'|'terraform validate') ;;
           *rm\ *|*mv\ *|*cp\ *|*mkdir\ *|*touch\ *|*chmod\ *|*git\ add*|*git\ commit*|*git\ push*|*git\ reset*)
-            source "$NANOSTACK_ROOT/bin/lib/git-context.sh"
-            nano_is_literal_git_grep "$CMD" || RO_REASON="write command"
+            [ "$LITERAL_READ" = true ] || RO_REASON="write command"
             ;;
         esac
 
@@ -660,7 +684,8 @@ EOF
             }
             END { exit(found ? 0 : 1) }
           '; then
-          RO_REASON="package-manager dependency write"
+          # With -json alone Go prints the module instead of writing it.
+          [ "$CMD" = 'go mod edit -json' ] || RO_REASON="package-manager dependency write"
         fi
 
         # (b3) Active command substitutions execute even inside double
@@ -1218,6 +1243,11 @@ EOF
                 }
                 END { if (!found) print "read" }' || true)
               case "$GIT_VERDICT" in
+                mutate:notes|mutate:lfs|mutate:commit|mutate:push|mutate:add)
+                  case "$CMD" in
+                    'git notes list'|'git notes show'|'git notes show HEAD'|'git lfs version'|'git lfs ls-files') ;;
+                    *) [ "$LITERAL_READ" = true ] || RO_REASON="git worktree mutation (git ${GIT_VERDICT#mutate:})" ;;
+                  esac ;;
                 mutate:branch|mutate:tag) RO_REASON="git ref mutation (git ${GIT_VERDICT#mutate:})" ;;
                 mutate:*) RO_REASON="git worktree mutation (git ${GIT_VERDICT#mutate:})" ;;
               esac

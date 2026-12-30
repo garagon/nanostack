@@ -272,6 +272,55 @@ else
   miss "the feature gate blocked a literal commit search"
 fi
 
+# Exercise the same standalone inspections through all three consumers.
+for cmd in "git grep -l 'git commit' -- README.md" "git grep -c 'git push'" \
+           "git grep -n 'git commit' -- 'README.md'" "git grep 'git commit' -- '*.md'" \
+           "git --no-pager grep 'git push'" "git grep -E 'git commit|git push' README.md" \
+           'git commit --help' 'git push -h'; do
+  if hook "$cmd" 2>"$RPW/denial" && (cd "$RPW" && export NANOSTACK_STORE="$RPS" &&
+      "$ROOT/guard/bin/phase-gate.sh" "$cmd" && "$ROOT/feature/bin/enforce-sprint.sh" "$cmd"); then
+    pass "inspection is not a commit: $cmd"
+  else
+    miss "inspection was gated: $cmd"
+  fi
+done
+for cmd in 'git grep -n form README.md' 'git grep gcp README.md' 'git ls-files -- platform tooling' \
+           'terraform version' 'terraform validate' 'git notes list' 'git notes show HEAD' \
+           'git lfs version' 'git lfs ls-files' 'go mod edit -json' \
+           'git diff -- src/product/deploy.ts' 'git diff --stat -- docs/production/deploy.md' \
+           'git ls-files docs/deploy-production.md' 'cat docs/product-deployment.md' \
+           'git log --oneline -- docs/deploy/production.md' "git log --grep='deploy to production'" \
+           "git grep 'DROP TABLE' -- migrations/" "rg -n '0.0.0.0' README.md" "rg 'deploy' docs/production.md" \
+           "rg 'credentials.json' README.md" "git grep '.env' -- '*.md'"; do
+  if hook "$cmd" 2>"$RPW/denial"; then
+    pass "read-only inspection: $cmd"
+  else
+    miss "inspection was blocked: $cmd"
+  fi
+done
+expect_block() {
+  hook "$2" 2>"$RPW/denial"
+  if [ "$?" = 2 ] && grep -qF "BLOCKED [$1]" "$RPW/denial"; then
+    pass "$1 still blocks: $2"
+  else
+    miss "expected $1 to block: $2"
+  fi
+}
+for cmd in '/bin/cp a.js b.js' 'terraform apply' 'git notes add -m change' 'git lfs install' \
+           'git notes list && git notes prune' 'go mod edit -go=1.23' 'go mod edit -json > saved.json' \
+           'git grep -n form README.md && touch out'; do
+  expect_block PHASE "$cmd"
+done
+expect_block G-014 "psql -c 'DROP TABLE demo'"
+expect_block G-020 'prod deploy'
+expect_block G-021 'deploy production'
+expect_block G-020 'git diff -- docs/deploy-production.md && deploy production'
+expect_block G-034 'server --host 0.0.0.0'
+expect_block G-030 "rg 'deploy' production.env"
+expect_block G-030 "git grep -l 'git commit' -- '.env'"
+expect_block G-035 "rg '0.0.0.0' credentials.json"
+expect_block G-035 "git grep -E 'git commit|git push' -- 'credentials.json'"
+
 # Read-only git inspections whose arguments contain the word commit/push must
 # not be mistaken for a commit/push subcommand.
 if [ "$(pgate 'git grep commit')" = "0" ] && [ "$(pgate 'git log --grep push')" = "0" ] \
@@ -304,6 +353,11 @@ for cmd in "git grep 'git commit' && git push" "sh -c 'git commit -m x'" "git pu
     miss "expected a phase-gate denial: $cmd"
   fi
 done
+
+expect_block PHASE-GATE "git grep -l 'git commit' -- '*.md' && git push"
+expect_block PHASE-GATE "git grep -O 'git commit' README.md"
+expect_block PHASE-GATE "git commit --help; git commit -m test"
+expect_block PHASE-GATE "git push -h && git push"
 
 # ── #9 freeze wording is honest ─────────────────────────────────────────────
 if grep -q "not a hook-enforced block" "$ROOT/guard/SKILL.md"; then
