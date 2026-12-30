@@ -5,7 +5,7 @@
 # match known-bad patterns like `cat .env` or `find . -delete`.
 #
 # Order:
-#   Block rules                (no exceptions, fail closed)
+#   Block rules                (before any allowlist)
 #   Allowlist                  (safe commands short-circuit)
 #   Phase-aware concurrency    (read phases block write commands)
 #   In-project fast-path       (git-reviewable changes pass)
@@ -125,7 +125,21 @@ $FLAT_CMD"
     ;;
 esac
 
-# ─── Tier 1: Block rules (authoritative, no exceptions) ─────
+# A case-insensitive substring match also catches these recommendations.
+# Match the entire standalone command, case-sensitively. This only rules
+# out one match, never a later rule, a phase restriction or a budget check.
+is_rule_alternative() {
+  local pattern
+  case "$1" in
+    G-011) pattern='^git clean -fd(n| --dry-run)$' ;;
+    G-013) pattern='^git branch -d [a-zA-Z0-9_][a-zA-Z0-9_./-]*$' ;;
+    G-017) pattern='^kubectl delete [a-z][a-z0-9.-]*( |/)[a-z0-9][a-z0-9.-]* --dry-run=client$' ;;
+    *) return 1 ;;
+  esac
+  [[ "$2" =~ $pattern ]]
+}
+
+# ─── Tier 1: Block rules ────────────────────────────────────
 # Block patterns run before the allowlist so commands whose binary
 # happens to be on the allowlist (cat, find, head, tail) still get
 # evaluated against known-bad patterns such as reading .env or
@@ -144,6 +158,10 @@ if [ -n "$BLOCK_COMBINED" ] && printf '%s\n' "$BLOCK_INPUT" | grep -qiE -- "$BLO
       CATEGORY=$(echo "$RULE" | jq -r '.category')
       ALT=$(echo "$RULE" | jq -r '.alternative')
 
+      if is_rule_alternative "$ID" "$CMD"; then
+        ((++BLOCK_IDX))
+        continue
+      fi
       echo "BLOCKED [$ID] $DESC"
       echo "Category: $CATEGORY"
       echo "Command: $(redact_secrets "$CMD")"

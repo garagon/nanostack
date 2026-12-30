@@ -290,6 +290,11 @@ git log'
   nh_assert_exit "git submodule status is read" 0 bash_hook 'git submodule status'
   nh_assert_exit "git clean --dry-run is a read" 0 bash_hook 'git clean --dry-run'
   nh_assert_exit "clustered git clean -nfd is dry-run" 0 bash_hook 'git clean -nfd'
+  nh_assert_exit "recommended git clean preview stays read-only" 0 bash_hook 'git clean -fdn'
+  local out rc
+  nh_capture out rc "$CHECK_DANGEROUS" 'git branch -d finished-topic'
+  nh_assert_eq "merged branch deletion still writes refs" 1 "$rc"
+  nh_assert_contains "review blocks it as a write, not a forced delete" "$out" 'BLOCKED [PHASE]'
   nh_assert_exit "tab-separated git mutation blocked" 1 bash_hook "$(printf 'git\tcheckout main')"
 
   nh_assert_exit "git stash list allowed"       0 bash_hook 'git stash list'

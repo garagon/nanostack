@@ -147,7 +147,7 @@
         "git",
         "jq"
       ],
-      "expected_checks": 320,
+      "expected_checks": 323,
       "timeout_minutes": 5,
       "workflow": ".github/workflows/lint.yml",
       "job": "runtime-contracts"
@@ -164,7 +164,7 @@
         "bash",
         "jq"
       ],
-      "expected_checks": 124,
+      "expected_checks": 145,
       "timeout_minutes": 3,
       "workflow": ".github/workflows/lint.yml",
       "job": "guard-regression"
