@@ -14,7 +14,7 @@ case "$CMD" in
   *) exit 0 ;;
 esac
 source "$SCRIPT_DIR/bin/lib/git-context.sh"
-nano_is_literal_git_grep "$CMD" && exit 0
+nano_is_literal_inspection "$CMD" && exit 0
 
 PROJECT="$(pwd)"
 MISSING=""
