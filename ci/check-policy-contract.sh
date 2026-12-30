@@ -199,6 +199,12 @@ if [ "$(run "npm test && $ROOT/bin/budget.sh check")" = "1" ] \
 else
   miss "the budget exemption is too loose (chain / newline / substitution / foreign path / bare name)"
 fi
+(cd "$WORK" && "$GUARD" "git grep 'git commit' app.js") > "$WORK/denial" 2>&1
+if [ "$?" = 1 ] && grep -qF 'BLOCKED [BUDGET]' "$WORK/denial"; then
+  pass "a git grep search still respects the budget gate"
+else
+  miss "expected the budget gate to block git grep"
+fi
 # Control: with no budget set, the in-project write passes again.
 jq 'del(.budget)' "$NANOSTACK_STORE/session.json" > "$NANOSTACK_STORE/s.tmp" \
   && mv "$NANOSTACK_STORE/s.tmp" "$NANOSTACK_STORE/session.json"
@@ -247,6 +253,25 @@ if [ "$(pgate 'git commit -m x')" = "1" ] && [ "$(pgate 'git -C . commit')" = "1
 else
   miss "a real commit was not gated (global option, quoted/escaped value, or shell wrapper)"
 fi
+
+# Exercise the Bash hook in review as well as the standalone gate.
+hook() {
+  jq -nc --arg cmd "$1" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$cmd}}' |
+    (cd "$RPW" && NANOSTACK_STORE="$RPS" "$GUARD")
+}
+for search in "git grep 'git commit' README.md" 'git grep -n "git push" -- a.js'; do
+  if hook "$search" && (cd "$RPW" && NANOSTACK_STORE="$RPS" "$ROOT/guard/bin/phase-gate.sh" "$search"); then
+    pass "literal search allowed during review: $search"
+  else
+    miss "literal search mistaken for a write: $search"
+  fi
+done
+if (cd "$RPW" && NANOSTACK_STORE="$RPS" "$ROOT/feature/bin/enforce-sprint.sh" "git grep 'git commit' README.md"); then
+  pass "the feature gate ignores literal commit searches"
+else
+  miss "the feature gate blocked a literal commit search"
+fi
+
 # Read-only git inspections whose arguments contain the word commit/push must
 # not be mistaken for a commit/push subcommand.
 if [ "$(pgate 'git grep commit')" = "0" ] && [ "$(pgate 'git log --grep push')" = "0" ] \
@@ -261,6 +286,24 @@ if [ "$(runrp 'ls && git commit -m x')" = "1" ] && [ "$(runrp 'git status; git c
 else
   miss "a chained command rode past the gates behind a safe prefix"
 fi
+
+# In build, a read-only denial cannot hide a missed phase gate.
+jq '.current_phase = "build" | .phase_log[0].phase = "build"' "$RPS/session.json" > "$RPS/build.json"
+mv "$RPS/build.json" "$RPS/session.json"
+if hook "git grep 'git commit' README.md"; then
+  pass "a literal commit search is allowed during build"
+else
+  miss "a literal commit search was blocked during build"
+fi
+for cmd in "git grep 'git commit' && git push" "sh -c 'git commit -m x'" "git push" \
+           "git grep '-O git commit' pattern" 'git grep "git push $target"'; do
+  hook "$cmd" 2>"$RPW/denial"
+  if [ "$?" = 2 ] && grep -qF 'BLOCKED [PHASE-GATE]' "$RPW/denial"; then
+    pass "phase gate still blocks: $cmd"
+  else
+    miss "expected a phase-gate denial: $cmd"
+  fi
+done
 
 # ── #9 freeze wording is honest ─────────────────────────────────────────────
 if grep -q "not a hook-enforced block" "$ROOT/guard/SKILL.md"; then

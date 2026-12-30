@@ -346,7 +346,8 @@ if [ -n "${NANOSTACK_STORE:-}" ]; then
         RO_REASON=""
         case "$CMD" in
           *rm\ *|*mv\ *|*cp\ *|*mkdir\ *|*touch\ *|*chmod\ *|*git\ add*|*git\ commit*|*git\ push*|*git\ reset*)
-            RO_REASON="write command"
+            source "$NANOSTACK_ROOT/bin/lib/git-context.sh"
+            nano_is_literal_git_grep "$CMD" || RO_REASON="write command"
             ;;
         esac
 
