@@ -174,6 +174,12 @@ cmd_init() {
   fi
   [ -z "$plan_approval" ] && plan_approval="manual"
 
+  # A direct first sprint has no store yet. Missing parents are not lock contention.
+  if ! mkdir -p -- "$NANOSTACK_STORE" || [ ! -w "$NANOSTACK_STORE" ] || [ ! -x "$NANOSTACK_STORE" ]; then
+    echo "ERROR: Cannot create session store or write to it: $NANOSTACK_STORE" >&2
+    exit 1
+  fi
+
   # Lock across archive-existing + new-session write so a concurrent
   # writer cannot land an update on the old session between our snapshot
   # and its replacement, and cannot race two inits into one file.

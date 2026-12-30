@@ -127,7 +127,7 @@
         "jq",
         "git"
       ],
-      "expected_checks": 10,
+      "expected_checks": 30,
       "timeout_minutes": 3,
       "workflow": ".github/workflows/lint.yml",
       "job": "runtime-contracts"

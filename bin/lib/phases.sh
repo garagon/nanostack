@@ -531,6 +531,23 @@ nano_phase_concurrency() {
   nano_skill_field "$skill_dir/SKILL.md" concurrency
 }
 
+# Ignore a shared session only when the two workspace trees are provably
+# disjoint. Resolve symlinks without changing the caller's working directory.
+_nano_unrelated_workspace() (
+  local workspace root dir here="$PWD"
+  IFS= read -r workspace || return 1
+  [[ "$workspace" = /* && "$here" = /* ]] || return 1
+  cd -P -- "$workspace" 2>/dev/null || return 1
+  root="$PWD"
+  # A shell can change directory without leaving the host's project.
+  for dir in "$here" "${CLAUDE_PROJECT_DIR:-}"; do
+    [ -n "$dir" ] || continue
+    [[ "$dir" = /* ]] || return 1
+    cd -P -- "$dir" 2>/dev/null || return 1
+    [[ "$PWD/" != "${root%/}/"* && "$root/" != "${PWD%/}/"* ]] || return 1
+  done
+)
+
 # Resolve the active session's current phase and its concurrency.
 # Reads the session JSON from $1 (default $NANOSTACK_STORE/session.json)
 # and emits a single tab-delimited record:
@@ -550,6 +567,12 @@ nano_active_phase_concurrency() {
   local phase
   phase=$(jq -r '.current_phase // ""' "$session" 2>/dev/null)
   [ -n "$phase" ] && [ "$phase" != "null" ] && [ "$phase" != "build" ] || return 1
+  if [ -n "${_NANO_FALLBACK_STORE:-}" ] && [ "$session" = "$_NANO_FALLBACK_STORE/session.json" ]; then
+    if jq -r '.workspace | select(type == "string" and (test("[[:cntrl:]]") | not))' "$session" 2>/dev/null |
+       _nano_unrelated_workspace; then
+      return 1
+    fi
+  fi
   local conc
   conc=$(nano_phase_concurrency "$phase") || return 1
   printf '%s\t%s\n' "$phase" "$conc"

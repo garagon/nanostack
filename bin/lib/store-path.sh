@@ -13,6 +13,8 @@ if [ -z "${NANOSTACK_STORE:-}" ]; then
     NANOSTACK_STORE="$_GIT_ROOT/.nanostack"
   else
     NANOSTACK_STORE="$HOME/.nanostack"
+    # Only implicit, shared stores need workspace scoping in the guard hooks.
+    _NANO_FALLBACK_STORE="$NANOSTACK_STORE"
   fi
   unset _GIT_ROOT
 fi
