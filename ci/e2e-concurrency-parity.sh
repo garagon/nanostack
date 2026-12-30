@@ -44,7 +44,8 @@ done
 nh_init concurrency-parity nano-parity
 nh_require_cmd git jq
 
-WORK="$NH_TMP"
+WORK="$NH_TMP/repo"
+mkdir -p "$WORK"
 cd "$WORK"
 git init -q
 git config user.email t@t.t; git config user.name t
@@ -113,6 +114,70 @@ cell_no_session() {
   nh_assert_exit "no session: secret-path Write still denied" 1 write_hook Write "$WORK/.env"
 }
 
+cell_first_sprint() {
+  local fresh="$NH_TMP/first sprint" out rc waiter lock=.nanostack/session.json.lockdir
+  git init -q "$fresh"
+  cd "$fresh" || exit 1
+  unset NANOSTACK_STORE
+  nh_assert_exit "first feature starts without project setup" 0 "$SESSION_SH" init feature --autopilot --plan-approval auto
+  nh_assert_jq_file "new store contains the feature session" .nanostack/session.json '.type == "feature" and .autopilot'
+
+  mkdir "$lock" || exit 1
+  printf '%s\n' "$$" > "$lock/owner"
+  "$SESSION_SH" init development >/dev/null 2>&1 &
+  waiter=$!
+  sleep 0.5
+  nh_assert_exit "second init waits for the live owner" 0 kill -0 "$waiter"
+  nh_assert_jq_file "locked session is unchanged" .nanostack/session.json '.type == "feature"'
+  mv "$lock" "$fresh/released-lock" || exit 1
+  nh_assert_exit "waiting init finishes after release" 0 wait "$waiter"
+  nh_assert_jq_file "second init replaces the session" .nanostack/session.json '.type == "development"'
+
+  export NANOSTACK_STORE="$fresh/not-a-directory"
+  touch "$NANOSTACK_STORE"
+  nh_capture out rc "$SESSION_SH" init development
+  nh_assert_eq "unusable store fails" 1 "$rc"
+  nh_assert_contains "store error is not reported as a busy session" "$out" "Cannot create session store"
+  export NANOSTACK_STORE="$WORK/.nanostack"
+  cd "$WORK" || exit 1
+}
+
+cell_shared_home() {
+  local a="$NH_TMP/project" b="$NH_TMP/project-copy"
+  local HOME="$NH_TMP/home"
+  export HOME
+  local CLAUDE_PROJECT_DIR=""
+  export CLAUDE_PROJECT_DIR
+  unset NANOSTACK_STORE
+  mkdir -p "$HOME/.nanostack" "$a/sub" "$b"
+  ln -s "$a/sub" "$NH_TMP/alias"
+  cd "$a" || exit 1
+  nh_assert_exit "start a no-git sprint" 0 "$SESSION_SH" init development
+  nh_assert_exit "start review" 0 "$SESSION_SH" phase-start review
+  nh_assert_exit "review still covers outside targets" 1 write_hook Write "$b/app.js"
+  cd "$a/sub" || exit 1
+  nh_assert_exit "review covers subdirectories" 1 "$CHECK_DANGEROUS" 'touch ./app.js'
+  cd "$NH_TMP/alias" || exit 1
+  nh_assert_exit "review covers symlinked subdirectories" 1 write_hook Edit "$a/app.js"
+  cd "$b" || exit 1
+  nh_assert_exit "unrelated no-git project can write" 0 write_hook Write "$b/app.js"
+  nh_assert_exit "unrelated no-git project can use Bash" 0 "$CHECK_DANGEROUS" 'touch ./app.js'
+  nh_assert_exit "protected files in the other project stay blocked" 1 write_hook Edit "$b/.env"
+  CLAUDE_PROJECT_DIR="$a" nh_assert_exit "changing shell directory keeps the host review" 1 write_hook Edit "$b/app.js"
+  cd "$WORK" || exit 1
+  nh_assert_exit "unrelated Git repo uses its own store" 0 write_hook Edit "$SAFE_PATH"
+  cd "$b" || exit 1
+  export NANOSTACK_STORE="$HOME/.nanostack"
+  nh_assert_exit "an explicitly selected store keeps its phase" 1 write_hook Write "$b/app.js"
+  unset NANOSTACK_STORE
+  mv "$a" "$NH_TMP/moved" || exit 1
+  nh_assert_exit "an unresolvable workspace keeps its phase" 1 write_hook Write "$b/app.js"
+  export NANOSTACK_STORE="$WORK/.nanostack"
+  cd "$WORK" || exit 1
+}
+
+nh_cell first-sprint    cell_first_sprint
+nh_cell shared-home     cell_shared_home
 nh_cell builtin-read    cell_builtin_read
 nh_cell phase-complete  cell_phase_complete
 nh_cell custom-phases   cell_custom_phases
